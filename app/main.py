@@ -7,6 +7,8 @@ The exported SQLite is copied on first launch, never edited in place.
 from __future__ import annotations
 
 import json
+import os
+import secrets
 import hashlib
 import sqlite3
 import threading
@@ -15,6 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -48,6 +51,16 @@ with sqlite3.connect(f'file:{BRIDGE_DATABASE.as_posix()}?mode=ro', uri=True) as 
     assert _bridge.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
     assert _bridge.execute('SELECT COUNT(*) FROM provider_records').fetchone()[0] == 92153
 
+# Optional, protected and TEMPORARY reviewer demo. Never store a secret in GitHub.
+# A missing or short key disables all hosted writes; the public archive stays read-only.
+DEMO_REVIEW_KEY = os.environ.get('SENTINELSCOPE_DEMO_REVIEW_KEY', '')
+DEMO_REVIEWS_ENABLED = len(DEMO_REVIEW_KEY) >= 20
+DEMO_REVIEW_LIMIT = 50
+# These review events exist ONLY in this Python process; Render restarts clear them.
+demo_review_lock = threading.Lock()
+demo_review_events: list[dict] = []
+demo_review_statuses: dict[str, str] = {}
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None,
               title='SentinelScope Historical SOC Research API', version='1.0',
               description='Historical replay and preliminary investigations. No live telemetry or incident confirmation.')
@@ -56,8 +69,10 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None,
 @app.middleware('http')
 async def public_read_only_guard(request: Request, call_next):
     # Replay controls only change ephemeral in-memory counters, never SQLite.
-    replay_controls = {'/api/replay/start', '/api/replay/pause', '/api/replay/reset'}
-    if request.method not in {'GET', 'HEAD', 'OPTIONS'} and request.url.path not in replay_controls:
+    permitted_posts = {'/api/replay/start', '/api/replay/pause', '/api/replay/reset'}
+    if DEMO_REVIEWS_ENABLED:
+        permitted_posts |= {'/api/reviews/demo', '/api/reviews/demo/reset'}
+    if request.method not in {'GET', 'HEAD', 'OPTIONS'} and request.url.path not in permitted_posts:
         return JSONResponse({'detail': 'Public demo is read-only. Use local SentinelScope for saved investigations and feedback.'}, status_code=403)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -70,7 +85,9 @@ async def public_read_only_guard(request: Request, call_next):
 def public_mode():
     return {'public_read_only_demo': True, 'persistent_new_investigations': False,
             'persistent_new_reviews': False, 'saved_qwen_results': True,
-            'historical_replay': True, 'live_telemetry': False}
+            'historical_replay': True, 'live_telemetry': False,
+            'temporary_demo_reviews_enabled': DEMO_REVIEWS_ENABLED,
+            'temporary_demo_review_limit': DEMO_REVIEW_LIMIT}
 
 
 def connect() -> sqlite3.Connection:
@@ -116,11 +133,13 @@ def current_count() -> int:
 
 
 def ensure_same_origin(request: Request) -> None:
-    # Browser requests that declare an Origin must match the locally served site.
+    # Match the request Host rather than the internal HTTP scheme: Render's HTTPS
+    # reverse proxy may terminate TLS before forwarding HTTP to uvicorn.
     origin = request.headers.get('origin')
     if origin:
-        expected = str(request.base_url).rstrip('/')
-        if origin.rstrip('/') != expected:
+        parsed = urlsplit(origin)
+        expected_host = request.headers.get('host', '').lower()
+        if parsed.scheme not in {'http', 'https'} or not parsed.netloc or parsed.netloc.lower() != expected_host:
             raise HTTPException(403, 'Cross-origin writes are disabled')
 
 
@@ -136,7 +155,9 @@ def health():
         count = conn.execute('SELECT COUNT(*) FROM analyst_feedback_events').fetchone()[0]
     return {'ok': check == 'ok', 'database_integrity': check, 'feedback_events': count,
             'historical_alerts': TOTAL, 'live_telemetry': False, 'fresh_qwen_inference': False,
-            'public_read_only_demo': True}
+            'public_read_only_demo': True,
+            'temporary_demo_reviews_enabled': DEMO_REVIEWS_ENABLED,
+            'temporary_demo_review_events': len(demo_review_events)}
 
 
 @app.get('/api/data')
@@ -212,7 +233,7 @@ def get_investigation(alert_id: str):
         refs = [dict(v) for v in conn.execute('SELECT evidence_id, provider, source_file, content_hash FROM evidence_references WHERE alert_id=?', (alert_id,))]
         review = conn.execute('SELECT review_status FROM analyst_review_tasks WHERE alert_id=?',(alert_id,)).fetchone()
     return {'case':json.loads(row['report_json']), 'evidence_references':refs,
-            'review_status':review['review_status'] if review else 'PENDING_REVIEW',
+            'review_status':demo_review_statuses.get(alert_id, review['review_status'] if review else 'PENDING_REVIEW'),
             'raw_source_events_verified':False, 'incident_confirmed':False}
 
 
@@ -222,8 +243,15 @@ def review_state():
         tasks = conn.execute('SELECT alert_id, review_status FROM analyst_review_tasks').fetchall()
         events = [dict(row) for row in conn.execute(
             'SELECT feedback_id, alert_id, reviewer, action, rationale, created_at_utc FROM analyst_feedback_events ORDER BY created_at_utc')]
-    return {'source':'PUBLIC_READ_ONLY_SNAPSHOT','offline_read_only':True,
-            'task_statuses':{row['alert_id']:row['review_status'] for row in tasks}, 'events':events}
+    saved_statuses = {row['alert_id']:row['review_status'] for row in tasks}
+    with demo_review_lock:
+        current_statuses = {**saved_statuses, **demo_review_statuses}
+        current_events = events + [dict(event) for event in demo_review_events]
+        demo_count = len(demo_review_events)
+    return {'source': 'PUBLIC_SNAPSHOT_PLUS_EPHEMERAL_DEMO' if DEMO_REVIEWS_ENABLED else 'PUBLIC_READ_ONLY_SNAPSHOT',
+            'offline_read_only': True, 'temporary_demo_reviews_enabled': DEMO_REVIEWS_ENABLED,
+            'temporary_demo_events': demo_count, 'saved_snapshot_events': len(events),
+            'task_statuses': current_statuses, 'events': current_events}
 
 
 class ReviewInput(BaseModel):
@@ -256,6 +284,59 @@ def write_review(payload: ReviewInput, request: Request):
         conn.commit()
     return {'saved':True,'feedback_id':event_id, 'alert_id':payload.alert_id,
             'review_status':status, 'incident_status':'UNDETERMINED'}
+
+
+def require_demo_presenter(request: Request):
+    # Header-only secret: not in URL, JavaScript code, source repository or logs.
+    ensure_same_origin(request)
+    if not DEMO_REVIEWS_ENABLED:
+        raise HTTPException(403, 'Protected demo reviews are disabled on this server')
+    candidate = request.headers.get('x-sentinelscope-demo-key', '')
+    if not candidate or len(candidate) > 256 or not secrets.compare_digest(
+            candidate.encode('utf-8'), DEMO_REVIEW_KEY.encode('utf-8')):
+        raise HTTPException(403, 'Invalid presenter key. Public access is read-only')
+
+
+@app.post('/api/reviews/demo')
+def submit_temporary_demo_review(payload: ReviewInput, request: Request):
+    require_demo_presenter(request)
+    reviewer = payload.reviewer.strip()
+    rationale = payload.rationale.strip()
+    if len(reviewer) < 2 or len(rationale) < 12:
+        raise HTTPException(422, 'Reviewer alias and meaningful rationale are required')
+    with connect() as conn:
+        saved = conn.execute('SELECT review_status FROM analyst_review_tasks WHERE alert_id=?',
+                             (payload.alert_id,)).fetchone()
+        if saved is None:
+            raise HTTPException(404, 'Only 109 saved D4 investigations accept a demo review')
+    with demo_review_lock:
+        if len(demo_review_events) >= DEMO_REVIEW_LIMIT:
+            raise HTTPException(409, 'Demo review limit reached. Presenter can reset temporary reviews')
+        previous = demo_review_statuses.get(payload.alert_id, saved['review_status'])
+        status = {'REQUEST_MORE_EVIDENCE': 'NEEDS_MORE_EVIDENCE',
+                  'ESCALATE_FOR_REVIEW': 'ESCALATED_FOR_REVIEW',
+                  'COMMENT_ONLY': previous}[payload.action]
+        event = {'feedback_id': 'DEMO-AF-' + uuid.uuid4().hex,
+                 'alert_id': payload.alert_id, 'reviewer': reviewer,
+                 'action': payload.action, 'rationale': rationale,
+                 'created_at_utc': datetime.now(timezone.utc).isoformat(),
+                 'temporary_demo': True}
+        demo_review_events.append(event)
+        demo_review_statuses[payload.alert_id] = status
+    return {'saved_to_database': False, 'temporary_demo_review': True,
+            'feedback_id': event['feedback_id'], 'alert_id': payload.alert_id,
+            'review_status': status, 'incident_status': 'UNDETERMINED'}
+
+
+@app.post('/api/reviews/demo/reset')
+def reset_temporary_demo_reviews(request: Request):
+    require_demo_presenter(request)
+    with demo_review_lock:
+        removed = len(demo_review_events)
+        demo_review_events.clear()
+        demo_review_statuses.clear()
+    return {'temporary_demo_reviews_removed': removed,
+            'sqlite_snapshot_unchanged': True, 'saved_to_database': False}
 
 
 class InvestigationRequestInput(BaseModel):

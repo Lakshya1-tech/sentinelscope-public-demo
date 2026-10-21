@@ -111,7 +111,7 @@ tbody tr:hover { background:#19304d; }
     <button class="nav-btn" data-nav="reviews"><span>☑</span>Analyst Reviews</button>
     <button class="nav-btn" data-nav="methodology"><span>▤</span>Methodology</button>
   </nav>
-  <div class="sidebar-note"><strong>● FREE HOSTED · READ-ONLY HISTORICAL DEMO</strong><p>Historical replay, not live security telemetry. No incident confirmation without human verification.</p></div>
+  <div class="sidebar-note"><strong>● FREE HOSTED · PROTECTED REVIEW DEMO</strong><p>Research data and original SQLite are read-only. Authorized presenters can submit temporary analyst reviews. No live telemetry or incident confirmation.</p></div>
 </aside>
 <main class="main">
   <div class="topbar"><div class="crumb">PROJECT / <b>AUTONOMOUS GRAPH-NEURAL UEBA</b> / D5</div><div class="top-actions"><input id="global-search" class="input" placeholder="Search alert, user or computer..." aria-label="Search alerts"><div class="snapshot">● HOSTED API · HISTORICAL REPLAY</div></div></div>
@@ -148,7 +148,7 @@ tbody tr:hover { background:#19304d; }
 
   <section id="view-reviews" class="section">
     <h1>Human analyst reviews</h1>
-    <p class="sub">Read-only snapshot from the original localhost SQLite database. Existing saved reviews are visible; public visitors cannot submit or modify reviews.</p>
+    <p class="sub">Read-only research snapshot plus protected, temporary demo reviews. Public visitors can view feedback; only a presenter with the private key can submit it. All new demo events reset after server restart.</p>
     <div class="kpis" id="live-review-stats"></div>
     <div class="panel"><h2>Stored human feedback</h2><p class="small-note">Actual reviewer actions. No automated incident confirmations.</p>
       <div id="live-review-list"></div>
@@ -173,6 +173,7 @@ async function api(path, options={}) {
 }
 let D = await api('/api/data');
 let HUMAN_FEEDBACK = await api('/api/reviews/state');
+const PUBLIC_MODE = await api('/api/mode');
 
 const SAVED_QWEN_V2 = new Map(JSON.parse(
   document.getElementById('sentinelscope-qwen-saved-v2').textContent
@@ -233,7 +234,23 @@ function detail(k,v){return `<div class="detail"><small>${esc(k)}</small><strong
 // HUMAN_FEEDBACK is fetched from the SQLite-backed API and refreshed after saving.
 
 function reviewForm(c) {
-  return `<hr class="rule"><h3>Human analyst feedback — read-only public view</h3><p class="small-note">Existing saved feedback is visible above. New reviews are accepted only in the private localhost application; nothing entered here will modify the database.</p>`;
+  if (!PUBLIC_MODE.temporary_demo_reviews_enabled) {
+    return `<hr class="rule"><h3>Human analyst feedback — protected demo disabled</h3><p class="small-note">Original saved feedback remains visible. The server needs a private presenter key configured in Render before new temporary demonstration reviews can be submitted.</p>`;
+  }
+  return `<hr class="rule"><h3>Submit human review · protected temporary demo</h3>
+    <p class="small-note">Real interactive workflow, but <strong>temporary server-memory feedback only</strong>. No SQLite write, new Qwen inference, incident confirmation or persistent storage. The result is publicly visible until the server restarts or the presenter resets it. Never enter confidential details.</p>
+    <form class="demo-review-form" data-demo-id="${esc(c.alert_id)}" style="display:grid;gap:12px;max-width:620px">
+      <label>Reviewer alias<br><input class="input" name="reviewer" minlength="2" maxlength="60" required placeholder="PRESENTER_ANALYST" autocomplete="off" style="width:100%"></label>
+      <label>Analyst decision<br><select class="select" name="action" required style="width:100%">
+        <option value="REQUEST_MORE_EVIDENCE">Request more evidence</option>
+        <option value="ESCALATE_FOR_REVIEW">Escalate for review</option>
+        <option value="COMMENT_ONLY">Record comment only</option>
+      </select></label>
+      <label>Reason / analyst rationale<br><textarea class="input" name="rationale" minlength="12" maxlength="3000" rows="3" required placeholder="Additional authentication log verification is needed before any incident decision." style="width:100%;resize:vertical"></textarea></label>
+      <label>Private presenter key (configured in Render)<br><input class="input" type="password" name="demo_key" required autocomplete="off" placeholder="Enter your secret presenter key" style="width:100%"></label>
+      <div><button class="btn" type="submit">✓ Submit temporary analyst review</button></div>
+      <div class="small-note" data-demo-feedback-response role="status"></div>
+    </form>`;
 }
 
 function investigateForm(id){
@@ -262,13 +279,14 @@ function requestForm(id){
 function reviewFeedbackPanel(c) {
   const status = HUMAN_FEEDBACK.task_statuses[c.alert_id] || 'PENDING_REVIEW';
   const items = HUMAN_FEEDBACK.events.filter(e => e.alert_id === c.alert_id);
-  const card = `<hr class="rule"><h3>Human analyst review — read-only SQLite snapshot</h3>
-    <div class="detail-grid">${detail('Reviewer status', status)}${detail('Saved human feedback events', items.length)}</div>`;
+  const card = `<hr class="rule"><h3>Human analyst review — verified snapshot + temporary demo</h3>
+    <div class="detail-grid">${detail('Reviewer status', status)}${detail('Feedback events for this case', items.length)}</div>`;
   if (!items.length) return card + `<p class="small-note">No human analyst feedback has yet been saved for this case.</p>` + reviewForm(c);
   return card + items.map(x => `<div class="panel" style="margin:12px 0;background:#182c42">
     <div class="detail-grid">${detail('Reviewer', x.reviewer)}${detail('Human action', x.action)}${detail('Submitted at (UTC)', x.created_at_utc)}</div>
+    <p class="small-note">${x.temporary_demo ? 'TEMPORARY DEMO REVIEW — resets when server restarts' : 'ORIGINAL SQLITE SNAPSHOT — preserved from localhost'}</p>
     <h4>Reviewer rationale</h4><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.rationale)}</p>
-    <p class="small-note">A student-demo reviewer requested further evidence. No incident was confirmed.</p>
+    <p class="small-note">Analyst feedback is not an incident confirmation.</p>
   </div>`).join('') + reviewForm(c);
 }
 
@@ -296,6 +314,29 @@ document.addEventListener('click',async e=>{
   } catch(err) {
     b.disabled=false;
     if($('investigate-result'))$('investigate-result').textContent='Investigation unavailable: '+err.message;
+  }
+});
+document.addEventListener('submit', async e => {
+  if (!e.target.matches('.demo-review-form')) return;
+  e.preventDefault();
+  const form=e.target, id=form.dataset.demoId;
+  const fields=new FormData(form), secret=String(fields.get('demo_key')||'');
+  const button=form.querySelector('button[type="submit"]'), status=form.querySelector('[data-demo-feedback-response]');
+  const payload={alert_id:id, reviewer:String(fields.get('reviewer')||''), action:String(fields.get('action')||''), rationale:String(fields.get('rationale')||'')};
+  button.disabled=true;
+  status.textContent='Submitting protected temporary review...';
+  try {
+    const result=await api('/api/reviews/demo',{method:'POST',headers:{'Content-Type':'application/json','X-SentinelScope-Demo-Key':secret},body:JSON.stringify(payload)});
+    form.elements.demo_key.value='';
+    HUMAN_FEEDBACK=await api('/api/reviews/state');
+    overview();renderReviewsPage();
+    openAlert(id);
+    const updated=$('modal-body').querySelector('[data-demo-feedback-response]');
+    if(updated)updated.textContent='✓ Temporary review accepted: '+result.review_status+'. Your original SQLite research data is unchanged. You can inspect it in Analyst Reviews.';
+  } catch(err) {
+    form.elements.demo_key.value='';
+    status.textContent='Review not submitted: '+err.message;
+    button.disabled=false;
   }
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-alert]');if(b)openAlert(b.dataset.alert);});
@@ -356,11 +397,31 @@ function renderReviewsPage(){
  $('live-review-list').innerHTML=`<p class="small-note">Escalated reviews: ${fmt(escalated)} · Review actions are never automatic incident confirmations.</p>`+
  rows.slice().reverse().map(x=>`<div class="detail" style="margin:14px 0">
    <strong>${buttonId(x.alert_id)}</strong> · ${pill(x.action,'pending')}
-   <p class="small-note">Reviewer: ${esc(x.reviewer)} · ${esc(x.created_at_utc)} · Status: ${esc(HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW')}</p>
+   <p class="small-note">${x.temporary_demo ? 'TEMPORARY DEMO — resets after restart' : 'ORIGINAL SQLITE SNAPSHOT'} · Reviewer: ${esc(x.reviewer)} · ${esc(x.created_at_utc)} · Current status: ${esc(HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW')}</p>
    <p style="overflow-wrap:anywhere;white-space:pre-wrap">${esc(x.rationale)}</p></div>`).join('') || '<p>No review events yet.</p>';
 }
-// Hosted public demo has no writable analyst forms.
-
+// The reset form only clears this server process's temporary demo overlay.
+// The immutable SQLite snapshot (including its two original events) never changes.
+if (PUBLIC_MODE.temporary_demo_reviews_enabled) {
+  $('live-review-list').insertAdjacentHTML('beforebegin',
+    `<form id="reset-demo-review-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:15px 0">
+      <label>Presenter key to reset temporary demo reviews: <input type="password" class="input" name="demo_key" required autocomplete="off" placeholder="Private key"></label>
+      <button class="btn" type="submit">Reset temporary demo reviews</button>
+      <span class="small-note" id="demo-reset-status" role="status"></span>
+    </form>`);
+  $('reset-demo-review-form').addEventListener('submit',async e=>{
+    e.preventDefault();const form=e.target, button=form.querySelector('button');
+    const secret=form.elements.demo_key.value;
+    button.disabled=true;
+    try {
+      const result=await api('/api/reviews/demo/reset',{method:'POST',headers:{'X-SentinelScope-Demo-Key':secret}});
+      form.elements.demo_key.value='';
+      HUMAN_FEEDBACK=await api('/api/reviews/state');overview();renderReviewsPage();
+      $('demo-reset-status').textContent='Reset '+result.temporary_demo_reviews_removed+' temporary demo events. Original data preserved.';
+    } catch(err) {form.elements.demo_key.value='';$('demo-reset-status').textContent='Reset failed: '+err.message;}
+    button.disabled=false;
+  });
+}
 renderReviewsPage();
 await syncReplay();
 setInterval(()=>{syncReplay().catch(e=>{$('backend-notice').textContent='Connection lost: '+e.message;});},1500);
