@@ -1,0 +1,105 @@
+[
+  {
+    "evidence_id": "D4-ONDEMAND-7ff99aa887d3a967de",
+    "alert_id": "D2-127-51-2345",
+    "provider": "GRAPH_PROVIDER",
+    "source_file": "/kaggle/input/datasets/nishiratada2408/capstone-processed-artifacts/graph__temporal_graph_edges.parquet",
+    "source_file_sha256": "cc7169ddd88e0e06875026cd5fca1d00fa710259ae96454834ac4c3a9434e082",
+    "selected_columns_sha256": "5de1a27d3d88e8c2630b36c7c17729be0602f443b93781c68e75702c03942c2a",
+    "matching_keys": {
+      "user": "U3764@DOM1",
+      "computer": "C743",
+      "time_bin": "127"
+    },
+    "observed_values": {
+      "user": "U3764@DOM1",
+      "computer": "C743",
+      "time_bin": 127,
+      "auth_count": 4,
+      "failed_auth_count": 0.0,
+      "successful_auth_count": 4.0
+    },
+    "source_scope": "DERIVED_PROCESSED_ARTIFACT",
+    "original_event_logs_verified": false
+  },
+  {
+    "evidence_id": "D4-ONDEMAND-3e0bbacc529954c66e",
+    "alert_id": "D2-127-51-2345",
+    "provider": "UEBA_USER_PROVIDER",
+    "source_file": "/kaggle/input/datasets/nishiratada2408/capstone-processed-artifacts/ueba__auth_hourly_features.parquet",
+    "source_file_sha256": "d8de4aabfaf4cb214d7e4ba5fadecfef712cde82a1428ef8eebfb2bd8469c9ef",
+    "selected_columns_sha256": "e1af0d1412b3c3885e922eed5cb6842799879d4c812872165dd0022a2fbc6c12",
+    "matching_keys": {
+      "user": "U3764@DOM1",
+      "time_bin": "127"
+    },
+    "observed_values": {
+      "user": "U3764@DOM1",
+      "time_bin": 127,
+      "auth_count": 87,
+      "failed_auth_count": 0.0,
+      "successful_auth_count": 87.0,
+      "failure_rate": 0.0
+    },
+    "source_scope": "DERIVED_PROCESSED_ARTIFACT",
+    "original_event_logs_verified": false
+  },
+  {
+    "evidence_id": "D4-ONDEMAND-503d0c60d1f66ea8fd",
+    "alert_id": "D2-127-51-2345",
+    "provider": "UEBA_COMPUTER_PROVIDER",
+    "source_file": "/kaggle/input/datasets/nishiratada2408/capstone-processed-artifacts/ueba__computer_hourly_context.parquet",
+    "source_file_sha256": "bd6c78f1c10de5dd9788aed132d3f4a886d4a430da2b05e2fbef5af5d48ed5fa",
+    "selected_columns_sha256": "9cf05705d8ed5889f7f98ed379907a74ffe3b8630ac22992266e2491d54ea333",
+    "matching_keys": {
+      "computer": "C743",
+      "time_bin": "127"
+    },
+    "observed_values": {
+      "computer": "C743",
+      "time_bin": 127,
+      "process_event_count": 0,
+      "network_activity": 2633.0
+    },
+    "source_scope": "DERIVED_PROCESSED_ARTIFACT",
+    "original_event_logs_verified": false
+  },
+  {
+    "evidence_id": "D4-ONDEMAND-d42d86779abfa0da4c",
+    "alert_id": "D2-127-51-2345",
+    "provider": "GNN_USER",
+    "source_file": "/kaggle/input/datasets/nishiratada2408/capstone-processed-artifacts/results__gnn_fair_node_anomaly_scores.parquet",
+    "source_file_sha256": "fdc39503d2288d0ebd20abca3f583ec7e940fcd75b7189aa9e4a39c220b477a2",
+    "selected_columns_sha256": "76363601ad6c79b5982ac47da3c9073c13bca4c1b32d1f81c76bad671a70b816",
+    "matching_keys": {
+      "node_type": "USER",
+      "entity": "U3764@DOM1"
+    },
+    "observed_values": {
+      "node_type": "user",
+      "entity": "U3764@DOM1",
+      "gnn_fair_anomaly_score": 0.16633446514606476
+    },
+    "source_scope": "DERIVED_PROCESSED_ARTIFACT",
+    "original_event_logs_verified": false
+  },
+  {
+    "evidence_id": "D4-ONDEMAND-84bd45463e5e1d2863",
+    "alert_id": "D2-127-51-2345",
+    "provider": "GNN_COMPUTER",
+    "source_file": "/kaggle/input/datasets/nishiratada2408/capstone-processed-artifacts/results__gnn_fair_node_anomaly_scores.parquet",
+    "source_file_sha256": "fdc39503d2288d0ebd20abca3f583ec7e940fcd75b7189aa9e4a39c220b477a2",
+    "selected_columns_sha256": "49a65c2d0461df3e16d3cd33b00821024e20024a8f86f2fe76f8ed2489e898ff",
+    "matching_keys": {
+      "node_type": "COMPUTER",
+      "entity": "C743"
+    },
+    "observed_values": {
+      "node_type": "computer",
+      "entity": "C743",
+      "gnn_fair_anomaly_score": 1.3688011169433594
+    },
+    "source_scope": "DERIVED_PROCESSED_ARTIFACT",
+    "original_event_logs_verified": false
+  }
+]

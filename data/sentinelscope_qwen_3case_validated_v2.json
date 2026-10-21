@@ -1,0 +1,198 @@
+{
+  "schema": "SENTINELSCOPE_QWEN_IMPORT_BATCH_V1",
+  "cases": [
+    {
+      "schema": "SENTINELSCOPE_VALIDATED_QWEN_RECORD_V1",
+      "alert_id": "D2-325-22-2294",
+      "priority": "HIGH",
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "model_inference_executed": true,
+      "status": "VALIDATED_QWEN_STRUCTURED_SELECTION",
+      "analyst_check": "REVIEW_USER_BASELINE",
+      "observation_code": "COMPUTER_CONTEXT_MISSING",
+      "verified_explanation": "Historical HIGH alert D2-325-22-2294 (D3 ranking score 0.7999, not an attack probability). The graph user-computer-time edge has 3 authentication events, including 0 failed; the separate UEBA user-time aggregate has 3136 authentication events, including 0 failed. These different scopes must not be summed. Computer-time evidence is missing. Qwen selected REVIEW_USER_BASELINE: Compare authentication patterns against a historical user baseline. Historical derived evidence is not independent raw-log verification. Incident status is UNDETERMINED and human review is required.",
+      "verified_explanation_origin": "TEMPLATE_FROM_VERIFIED_EVIDENCE_AND_QWEN_ACTION",
+      "llm_draft_explanation_unverified": null,
+      "draft_may_not_be_shown_as_fact": true,
+      "qwen_selection_method": "RESTRICTED_CHOICE_TOKEN_LOGITS",
+      "qwen_action_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B",
+          "C"
+        ],
+        "candidate_keys": [
+          "VERIFY_RAW_AUTH_LOGS",
+          "REVIEW_USER_BASELINE",
+          "REVIEW_COMPUTER_CONTEXT"
+        ],
+        "chosen_letter": "B",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "qwen_observation_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "candidate_keys": [
+          "GRAPH_AUTH_RECORD_PRESENT",
+          "UEBA_USER_AGGREGATE_PRESENT",
+          "GNN_ENTITY_SCORE_PRESENT",
+          "COMPUTER_CONTEXT_MISSING"
+        ],
+        "chosen_letter": "D",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "source_case_evidence_ids": [
+        "D5-SRC-9dd8765904ff0270d214",
+        "D5-SRC-ab336a1b5752a685877f",
+        "D5-SRC-520c1854f3719a46f6d9",
+        "D5-SRC-74d73e076abc3abb22de"
+      ],
+      "missing_provider_contexts": [
+        {
+          "provider": "UEBA_COMPUTER",
+          "scope": "Computer-time aggregate"
+        }
+      ],
+      "model_score_provenance": "Precomputed entity-level fair-GNN, NOT a new D3 GNN prediction",
+      "raw_source_event_verification": false,
+      "human_review_required": true,
+      "incident_status": "UNDETERMINED",
+      "inference_seconds": 0.9,
+      "created_at_utc": "2026-10-21T09:17:00.160761+00:00"
+    },
+    {
+      "schema": "SENTINELSCOPE_VALIDATED_QWEN_RECORD_V1",
+      "alert_id": "D2-128-54-2250",
+      "priority": "MEDIUM",
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "model_inference_executed": true,
+      "status": "VALIDATED_QWEN_STRUCTURED_SELECTION",
+      "analyst_check": "VERIFY_RAW_AUTH_LOGS",
+      "observation_code": "COMPUTER_CONTEXT_PRESENT",
+      "verified_explanation": "Historical MEDIUM alert D2-128-54-2250 (D3 ranking score 0.6499, not an attack probability). The graph user-computer-time edge has 6 authentication events, including 0 failed; the separate UEBA user-time aggregate has 182 authentication events, including 0 failed. These different scopes must not be summed. Computer-time evidence is available. Qwen selected VERIFY_RAW_AUTH_LOGS: Retrieve and independently verify original authentication records. Historical derived evidence is not independent raw-log verification. Incident status is UNDETERMINED and human review is required.",
+      "verified_explanation_origin": "TEMPLATE_FROM_VERIFIED_EVIDENCE_AND_QWEN_ACTION",
+      "llm_draft_explanation_unverified": null,
+      "draft_may_not_be_shown_as_fact": true,
+      "qwen_selection_method": "RESTRICTED_CHOICE_TOKEN_LOGITS",
+      "qwen_action_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B"
+        ],
+        "candidate_keys": [
+          "VERIFY_RAW_AUTH_LOGS",
+          "REVIEW_USER_BASELINE"
+        ],
+        "chosen_letter": "A",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "qwen_observation_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "candidate_keys": [
+          "GRAPH_AUTH_RECORD_PRESENT",
+          "UEBA_USER_AGGREGATE_PRESENT",
+          "GNN_ENTITY_SCORE_PRESENT",
+          "COMPUTER_CONTEXT_PRESENT"
+        ],
+        "chosen_letter": "D",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "source_case_evidence_ids": [
+        "D5-SRC-6ad1c017f28e400424cf",
+        "D5-SRC-8117a2b8b5d3e77ec207",
+        "D5-SRC-8dcd1b22ab53c1de7366",
+        "D5-SRC-b1c3aca6f9d0c8a02a24",
+        "D5-SRC-bfcf81532e0168f961b4"
+      ],
+      "missing_provider_contexts": [],
+      "model_score_provenance": "Precomputed entity-level fair-GNN, NOT a new D3 GNN prediction",
+      "raw_source_event_verification": false,
+      "human_review_required": true,
+      "incident_status": "UNDETERMINED",
+      "inference_seconds": 0.74,
+      "created_at_utc": "2026-10-21T09:17:00.897997+00:00"
+    },
+    {
+      "schema": "SENTINELSCOPE_VALIDATED_QWEN_RECORD_V1",
+      "alert_id": "D2-208-28-2278",
+      "priority": "LOW",
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "model_inference_executed": true,
+      "status": "VALIDATED_QWEN_STRUCTURED_SELECTION",
+      "analyst_check": "REVIEW_USER_BASELINE",
+      "observation_code": "COMPUTER_CONTEXT_PRESENT",
+      "verified_explanation": "Historical LOW alert D2-208-28-2278 (D3 ranking score 0.4499, not an attack probability). The graph user-computer-time edge has 10 authentication events, including 0 failed; the separate UEBA user-time aggregate has 30 authentication events, including 0 failed. These different scopes must not be summed. Computer-time evidence is available. Qwen selected REVIEW_USER_BASELINE: Compare authentication patterns against a historical user baseline. Historical derived evidence is not independent raw-log verification. Incident status is UNDETERMINED and human review is required.",
+      "verified_explanation_origin": "TEMPLATE_FROM_VERIFIED_EVIDENCE_AND_QWEN_ACTION",
+      "llm_draft_explanation_unverified": null,
+      "draft_may_not_be_shown_as_fact": true,
+      "qwen_selection_method": "RESTRICTED_CHOICE_TOKEN_LOGITS",
+      "qwen_action_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B"
+        ],
+        "candidate_keys": [
+          "VERIFY_RAW_AUTH_LOGS",
+          "REVIEW_USER_BASELINE"
+        ],
+        "chosen_letter": "B",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "qwen_observation_choice_trace": {
+        "candidate_letters": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "candidate_keys": [
+          "GRAPH_AUTH_RECORD_PRESENT",
+          "UEBA_USER_AGGREGATE_PRESENT",
+          "GNN_ENTITY_SCORE_PRESENT",
+          "COMPUTER_CONTEXT_PRESENT"
+        ],
+        "chosen_letter": "D",
+        "selection_method": "QWEN_GPU_NEXT_TOKEN_LOGITS_RESTRICTED_TO_VALID_CHOICES",
+        "note": "Relative logit choice is not calibrated probability or attack confidence."
+      },
+      "source_case_evidence_ids": [
+        "D5-SRC-f758ee0488c68b08eb98",
+        "D5-SRC-2ceb9d56e5af941ae971",
+        "D5-SRC-2ef83694c3f98132a5c4",
+        "D5-SRC-dad0d924e41d820e739a",
+        "D5-SRC-5877e5916de8eef5a011"
+      ],
+      "missing_provider_contexts": [],
+      "model_score_provenance": "Precomputed entity-level fair-GNN, NOT a new D3 GNN prediction",
+      "raw_source_event_verification": false,
+      "human_review_required": true,
+      "incident_status": "UNDETERMINED",
+      "inference_seconds": 0.75,
+      "created_at_utc": "2026-10-21T09:17:01.645857+00:00"
+    }
+  ],
+  "validated_count": 3,
+  "total_cases": 3,
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "ground_truth_fields_supplied": false,
+  "live_inference_at_website": false,
+  "source_evidence_file_sha256": "b8cce700309a4b5a800f5f3488456abcd80d91e9a5cea9d60ddc480da2214edf",
+  "qwen_method": "CONSTRAINED_NEXT_TOKEN_OPTION_SELECTION",
+  "explanations_are_source_bound_templates": true,
+  "previous_cell29_failed_drafts_not_imported": true,
+  "created_at_utc": "2026-10-21T09:17:01.646628+00:00"
+}
