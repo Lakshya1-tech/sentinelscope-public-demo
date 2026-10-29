@@ -1,7 +1,7 @@
 """SentinelScope local research SOC application.
 
 Run via: python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-Historical replay uses saved D3 results, NOT current endpoint events.
+Historical analysis is based on saved research results, not live endpoint events.
 The exported SQLite is copied on first launch, never edited in place.
 """
 from __future__ import annotations
@@ -12,7 +12,6 @@ import secrets
 import hashlib
 import sqlite3
 import threading
-import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +21,9 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
+
+from .attack_mapping import build_attack_assessment
+from .case_scenarios import build_illustrative_scenario
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
@@ -37,12 +39,8 @@ assert SOURCE['schema'] == 'SENTINELSCOPE_FULL_V2'
 assert len(SOURCE['alerts']) == 69511 and len(SOURCE['investigations']) == 106
 assert SOURCE['live_soc_feed'] is False
 COLUMNS = {n: i for i, n in enumerate(SOURCE['alert_columns'])}
-REPLAY_ROWS = sorted(
-    SOURCE['alerts'],
-    key=lambda row: (int(row[COLUMNS['time_bin']]), row[COLUMNS['alert_id']])
-)
-TOTAL = len(REPLAY_ROWS)
-assert len({row[COLUMNS['alert_id']] for row in REPLAY_ROWS}) == TOTAL
+TOTAL = len(SOURCE['alerts'])
+assert len({row[COLUMNS['alert_id']] for row in SOURCE['alerts']}) == TOTAL
 
 BRIDGE_DATABASE = DATA / 'sentinelscope_source_provider_bridge.sqlite'
 if not BRIDGE_DATABASE.is_file():
@@ -63,13 +61,13 @@ demo_review_statuses: dict[str, str] = {}
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None,
               title='SentinelScope Historical SOC Research API', version='1.0',
-              description='Historical replay and preliminary investigations. No live telemetry or incident confirmation.')
+              description='Historical alert investigation records. No live telemetry or incident confirmation.')
 
 
 @app.middleware('http')
 async def public_read_only_guard(request: Request, call_next):
-    # Replay controls only change ephemeral in-memory counters, never SQLite.
-    permitted_posts = {'/api/replay/start', '/api/replay/pause', '/api/replay/reset'}
+    # Only configured, protected temporary review operations can write server-memory feedback.
+    permitted_posts = set()
     if DEMO_REVIEWS_ENABLED:
         permitted_posts |= {'/api/reviews/demo', '/api/reviews/demo/reset'}
     if request.method not in {'GET', 'HEAD', 'OPTIONS'} and request.url.path not in permitted_posts:
@@ -85,7 +83,7 @@ async def public_read_only_guard(request: Request, call_next):
 def public_mode():
     return {'public_read_only_demo': True, 'persistent_new_investigations': False,
             'persistent_new_reviews': False, 'saved_qwen_results': True,
-            'historical_replay': True, 'live_telemetry': False,
+            'live_telemetry': False,
             'temporary_demo_reviews_enabled': DEMO_REVIEWS_ENABLED,
             'temporary_demo_review_limit': DEMO_REVIEW_LIMIT}
 
@@ -113,23 +111,6 @@ with connect() as conn:
         f'original={len(_original_ids)}, local={len(_local_ids)}'
     )
     assert conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='investigation_requests'").fetchone(), 'Request table missing'
-
-
-# A single local process is intended. Replay counters are ephemeral and reset when server restarts.
-lock = threading.Lock()
-replay = {'running': False, 'count': 0, 'start_monotonic': None, 'rate': 10}
-
-
-def current_count() -> int:
-    with lock:
-        count = replay['count']
-        if replay['running']:
-            count = min(TOTAL, count + int((time.monotonic() - replay['start_monotonic']) * replay['rate']))
-        if count >= TOTAL:
-            replay['running'] = False
-            replay['count'] = TOTAL
-            replay['start_monotonic'] = None
-        return count
 
 
 def ensure_same_origin(request: Request) -> None:
@@ -201,7 +182,7 @@ def stats():
             'SELECT review_status, COUNT(*) AS n FROM analyst_review_tasks GROUP BY review_status')}
     return {'summary': SOURCE['summary'], 'review_counts': reviews,
             'feedback_events': feedback, 'evidence_requests': requests,
-            'historical_replay_not_live_telemetry': True}
+            'historical_evidence_not_live_telemetry': True}
 
 
 @app.get('/api/alerts')
@@ -228,12 +209,15 @@ def get_investigation(alert_id: str):
         row = conn.execute('SELECT * FROM investigations WHERE alert_id = ?', (alert_id,)).fetchone()
         if row is None:
             alert = conn.execute('SELECT alert_id FROM alert_queue WHERE alert_id=?',(alert_id,)).fetchone()
-            if alert is None: raise HTTPException(404, 'Unknown D3 alert')
-            raise HTTPException(404, 'No D4 investigation yet; source evidence providers are not included in this ZIP')
+            if alert is None: raise HTTPException(404, 'Unknown historical alert')
+            raise HTTPException(404, 'No saved investigation; matching source evidence unavailable')
         refs = [dict(v) for v in conn.execute('SELECT evidence_id, provider, source_file, content_hash FROM evidence_references WHERE alert_id=?', (alert_id,))]
         review = conn.execute('SELECT review_status FROM analyst_review_tasks WHERE alert_id=?',(alert_id,)).fetchone()
+    screening = _saved_case_screening().get(alert_id)
     return {'case':json.loads(row['report_json']), 'evidence_references':refs,
-            'review_status':demo_review_statuses.get(alert_id, review['review_status'] if review else 'PENDING_REVIEW'),
+            'archived_review_status': review['review_status'] if review else None,
+            'review_status': demo_review_statuses.get(alert_id, review['review_status'] if review else 'PENDING_REVIEW') if screening and screening['requires_human_screening'] else 'NOT_IN_TARGETED_SCREENING_QUEUE',
+            'current_screening':screening,
             'raw_source_events_verified':False, 'incident_confirmed':False}
 
 
@@ -273,7 +257,7 @@ def write_review(payload: ReviewInput, request: Request):
         conn.execute('BEGIN IMMEDIATE')
         row = conn.execute('SELECT review_status FROM analyst_review_tasks WHERE alert_id=?',(payload.alert_id,)).fetchone()
         if row is None:
-            raise HTTPException(404,'Only saved D4 investigations accept formal analyst review')
+            raise HTTPException(404,'Only saved investigations accept formal analyst review')
         status = {'REQUEST_MORE_EVIDENCE':'NEEDS_MORE_EVIDENCE',
                   'ESCALATE_FOR_REVIEW':'ESCALATED_FOR_REVIEW',
                   'COMMENT_ONLY':row['review_status']}[payload.action]
@@ -308,7 +292,10 @@ def submit_temporary_demo_review(payload: ReviewInput, request: Request):
         saved = conn.execute('SELECT review_status FROM analyst_review_tasks WHERE alert_id=?',
                              (payload.alert_id,)).fetchone()
         if saved is None:
-            raise HTTPException(404, 'Only 109 saved D4 investigations accept a demo review')
+            raise HTTPException(404, 'Only saved investigations accept a demo review')
+    screening = _saved_case_screening().get(payload.alert_id)
+    if not screening or not screening['requires_human_screening']:
+        raise HTTPException(409, 'This saved case is not in the targeted analyst-screening queue')
     with demo_review_lock:
         if len(demo_review_events) >= DEMO_REVIEW_LIMIT:
             raise HTTPException(409, 'Demo review limit reached. Presenter can reset temporary reviews')
@@ -365,7 +352,7 @@ def request_evidence(payload: InvestigationRequestInput, request: Request):
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         alert = conn.execute('SELECT investigation_stage,priority FROM alert_queue WHERE alert_id=?',(payload.alert_id,)).fetchone()
-        if alert is None:raise HTTPException(404,'Unknown D3 alert')
+        if alert is None:raise HTTPException(404,'Unknown historical alert')
         if alert['investigation_stage'] == 'D4_PRELIMINARY_REVIEW_PENDING':
             raise HTTPException(409,'Already investigated; use the formal analyst review form')
         conn.execute('INSERT INTO investigation_requests (request_id, alert_id, reviewer, note, status, created_at_utc) VALUES (?,?,?,?,?,?)',
@@ -373,62 +360,6 @@ def request_evidence(payload: InvestigationRequestInput, request: Request):
         conn.commit()
     return {'saved':True,'request_id':event_id, 'alert_id':payload.alert_id,'priority':alert['priority'],
             'status':'SOURCE_EVIDENCE_REQUIRED', 'd4_case_created':False,'incident_status':'UNDETERMINED'}
-
-
-class ReplayStart(BaseModel):
-    rate: int = Field(default=10,ge=1,le=100)
-
-
-@app.get('/api/replay/status')
-def replay_status():
-    count = current_count()
-    return {'running':replay['running'],'released':count,'total':TOTAL,'rate':replay['rate'],
-            'mode':'HISTORICAL_REPLAY', 'live_soc_feed':False, 'completed':count==TOTAL}
-
-
-@app.post('/api/replay/start')
-def replay_start(payload: ReplayStart, request: Request):
-    ensure_same_origin(request)
-    elapsed_count=current_count()
-    with lock:
-        replay['count'] = elapsed_count
-        replay['rate'] = payload.rate
-        if replay['count'] < TOTAL:
-            replay['running'] = True
-            replay['start_monotonic'] = time.monotonic()
-    return replay_status()
-
-
-@app.post('/api/replay/pause')
-def replay_pause(request: Request):
-    ensure_same_origin(request)
-    count=current_count()
-    with lock:
-        replay['running'] = False
-        replay['count'] = count
-        replay['start_monotonic'] = None
-    return replay_status()
-
-
-@app.post('/api/replay/reset')
-def replay_reset(request: Request):
-    ensure_same_origin(request)
-    with lock:
-        replay.update({'running':False,'count':0,'start_monotonic':None})
-    return replay_status()
-
-
-@app.get('/api/replay/events')
-def replay_events(cursor: int = Query(0,ge=0), limit: int=Query(500,ge=1,le=2000)):
-    count = current_count()
-    lo=min(cursor,count)
-    hi=min(lo+limit,count)
-    rows = REPLAY_ROWS[lo:hi]
-    return {'cursor':lo, 'next_cursor':hi, 'released':count,
-            'events':[{'alert_id':r[COLUMNS['alert_id']], 'priority':r[COLUMNS['priority']],
-                       'time_bin':r[COLUMNS['time_bin']], 'score':r[COLUMNS['priority_score']]}
-                      for r in rows], 'historical_replay':True}
-
 
 
 # --- D5 provider bridge: saved, derived historical records only. NO fresh Qwen. ---
@@ -485,12 +416,207 @@ def _evidence_for_alert(alert: sqlite3.Row) -> tuple[list[dict], list[str]]:
     return found,missing
 
 
+# Temporary *screening* layer for the public demo. The source review flags, risk scores,
+# investigations and feedback are not edited. Screening is not an adjudication.
+from functools import lru_cache
+from math import isfinite
+
+
+def _measured_number(attrs: dict, key: str) -> float | None:
+    val = attrs.get(key)
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        number = float(val)
+        return number if isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=1)
+def _saved_case_screening():
+    """Screen the 109 SAVED cases only against exported, checksum-verified evidence.
+
+    Experimental screening heuristics, not trained parameters / ground truth / verified
+    case outcomes. Not selected => not currently in a targeted manual-screening queue;
+    this must NEVER be presented as evidence of benign activity or incident closure.
+    """
+    with connect() as conn:
+        alerts = {r['alert_id']: r for r in conn.execute(
+            'SELECT alert_id, priority, priority_score, user_id, computer_id, time_bin FROM alert_queue '
+            'WHERE alert_id IN (SELECT alert_id FROM investigations)')}
+    decisions = {}
+    for alert_id, row in alerts.items():
+        provider_rows, missing_contexts = _evidence_for_alert(row)
+        graph_row = next((r for r in provider_rows if r['provider'] == 'GRAPH'), None)
+        graph = graph_row['observed_values'] if graph_row else {}
+        deviation = _measured_number(graph, 'ueba_deviation_score')
+        failures = _measured_number(graph, 'failed_auth_count')
+        missing_computer = any(m.startswith('UEBA_COMPUTER / ') for m in missing_contexts)
+        # Manual screening requires BOTH a documented evidence-context gap and
+        # a measured behavioural deviation. A high deviation/failure count with
+        # complete context must NOT by itself put an alert into a missing-evidence
+        # queue. This is a demo workflow rule, not an incident classifier.
+        gap_plus_deviation = (row['priority'] == 'CRITICAL'
+                              and missing_computer and deviation is not None and deviation >= 1.4)
+        selected = gap_plus_deviation
+        reasons = []
+        if selected:
+            reasons.append('The computer-hour evidence context is unavailable, and the matched graph record has user-behaviour deviation >= 1.4. Human screening should check the missing context against original logs; neither signal proves an attack.')
+        elif missing_computer:
+            reasons.append('A computer-hour context record is missing, but this alert does not meet the targeted combined missing-context and deviation criterion. The evidence gap remains documented, and this does not resolve the alert.')
+        else:
+            reasons.append('All five processed evidence contexts are available, so this case is not selected for missing-evidence screening. The underlying activity is still unadjudicated.')
+        decisions[alert_id] = {
+            'alert_id': alert_id, 'priority': row['priority'],
+            'requires_human_screening': bool(selected),
+            'screening_status': 'SCREENING_REQUIRED' if selected else 'NOT_SELECTED_FOR_TARGETED_SCREENING',
+            'reason': reasons, 'matched_contexts': len(provider_rows),
+            'possible_contexts': 5, 'missing_contexts': missing_contexts,
+            'observed_graph_values': {'ueba_deviation_score': deviation, 'failed_auth_count': failures},
+            'graph_evidence_id': graph_row['evidence_id'] if graph_row else None,
+            'incident_confirmed': False, 'raw_log_verification': False,
+        }
+    return decisions
+
+
+@lru_cache(maxsize=1)
+def _critical_population_evidence_audit():
+    """Checksum-check all CRITICAL historical alerts, not only the saved cases.
+
+    This is an evidence-coverage audit, NEVER an incident decision or an assertion
+    that alerts outside the presenter queue do not require investigation.
+    """
+    with connect() as conn:
+        critical_rows = conn.execute(
+            "SELECT alert_id, priority, user_id, computer_id, time_bin "
+            "FROM alert_queue WHERE priority='CRITICAL'"
+        ).fetchall()
+        saved_ids = {row[0] for row in conn.execute('SELECT alert_id FROM investigations')}
+    matched_distribution = {str(n): 0 for n in range(6)}
+    missing_provider_totals = {}
+    qualifying_saved = []
+    qualifying_unsaved = []
+    for alert in critical_rows:
+        evidence, missing = _evidence_for_alert(alert)
+        matched_distribution[str(len(evidence))] += 1
+        for item in missing:
+            source = item.split(' / ', 1)[0]
+            missing_provider_totals[source] = missing_provider_totals.get(source, 0) + 1
+        graph = next((record['observed_values'] for record in evidence
+                      if record['provider'] == 'GRAPH'), {})
+        deviation = _measured_number(graph, 'ueba_deviation_score')
+        # Keep exactly the same observable predicate as the archived-case
+        # screening. Scope (saved vs. unsaved) is deliberately NOT lost.
+        qualifies = (any(m.startswith('UEBA_COMPUTER / ') for m in missing)
+                     and deviation is not None and deviation >= 1.4)
+        if qualifies:
+            (qualifying_saved if alert['alert_id'] in saved_ids
+             else qualifying_unsaved).append(alert['alert_id'])
+    total = len(critical_rows)
+    return {
+        'total_critical_alerts': total,
+        'matched_context_distribution': matched_distribution,
+        'missing_provider_totals': missing_provider_totals,
+        'matching_same_provisional_gap_rule': len(qualifying_saved) + len(qualifying_unsaved),
+        'matching_with_saved_case': len(qualifying_saved),
+        'matching_without_saved_case': len(qualifying_unsaved),
+        'unsaved_matching_alert_ids': sorted(qualifying_unsaved),
+        'all_critical_alerts_have_at_least_four_contexts': (
+            matched_distribution['4'] + matched_distribution['5'] == total
+        ),
+        'audit_kind': 'EXPORTED_PROCESSED_EVIDENCE_COVERAGE_ONLY',
+        'interpretation': (
+            'A missing computer-hour processed context is an evidence gap, not proof '
+            'that the alert has little evidence or that it is malicious. The ten-case '
+            'saved-investigation queue excludes unsaved alerts by design; it is NOT '
+            'a comprehensive disposition of all critical alerts.'
+        ),
+        'raw_event_verification': False,
+        'incident_adjudication': False,
+    }
+
+
+@app.get('/api/screening')
+def saved_case_screening():
+    decisions = _saved_case_screening()
+    flagged = [v for v in decisions.values() if v['requires_human_screening']]
+    flagged.sort(key=lambda v: (-float(v['observed_graph_values']['ueba_deviation_score'] or 0), v['alert_id']))
+    population = _critical_population_evidence_audit()
+    assert len(flagged) == population['matching_with_saved_case'], 'Saved screening disagrees with critical-population evidence audit'
+    return {
+        'evaluated_saved_cases': len(decisions),
+        'critical_saved_cases': sum(v['priority'] == 'CRITICAL' for v in decisions.values()),
+        'critical_population_evidence_audit': population,
+        'requires_human_screening': len(flagged),
+        'critical_requires_human_screening': sum(v['priority'] == 'CRITICAL' for v in flagged),
+        'screening_queue': flagged,
+        'by_alert_id': decisions,
+        'scope': 'SAVED_INVESTIGATIONS_ONLY',
+        'unsaved_alerts_screening_status': 'NOT_EVALUATED_BY_THIS_SAVED_CASE_WORKFLOW',
+        'method': 'DETERMINISTIC_EXPERIMENTAL_SCREENING; NOT AN INCIDENT CLASSIFIER',
+        'rules': [
+            'CRITICAL AND UEBA_COMPUTER context missing AND GRAPH.ueba_deviation_score >= 1.4',
+        ],
+        'limitations': [
+            'Thresholds are provisional workflow heuristics; not learned model parameters or validated against incident ground truth.',
+            'Only already saved investigations are screened; the remaining historical alert queue is not declared safe or screened.',
+            'Across all Critical alerts, other unsaved cases may meet the same evidence-gap predicate and are outside the ten-case demonstration queue.',
+            'Cases outside this targeted queue remain unadjudicated, not benign or confirmed false positives.',
+            'Provider data are checksum-verified exports, not independent verification of original LANL raw events.',
+            'The original human_review_required research fields and archived feedback are preserved unchanged.',
+        ],
+    }
+
+
+@app.get('/api/evidence/{alert_id}')
+def read_only_alert_evidence(alert_id: str):
+    """Exact-matched, checksum-checked exported evidence, for ANY existing alert.
+
+    This endpoint never invents observations, asserts ATT&CK techniques, or writes
+    to research datasets. It deliberately preserves distinct aggregation scopes.
+    """
+    with connect() as conn:
+        alert = conn.execute(
+            'SELECT alert_id, priority, priority_score, user_id, computer_id, time_bin '
+            'FROM alert_queue WHERE alert_id=?', (alert_id,)
+        ).fetchone()
+    if alert is None:
+        raise HTTPException(404, 'Alert not in historical queue')
+    records, missing = _evidence_for_alert(alert)
+    # Selection is presentation-only and requires an ORIGINAL archived CRITICAL case.
+    saved_critical = alert['priority'] == 'CRITICAL' and alert_id in {
+        case['alert_id'] for case in SOURCE['investigations'] if case['priority'] == 'CRITICAL'
+    }
+    illustrative_scenario = build_illustrative_scenario(
+        dict(alert), records, missing, saved_critical_case=saved_critical
+    )
+    return {
+        'illustrative_scenario': illustrative_scenario,
+        'alert_id': alert['alert_id'],
+        'priority': alert['priority'],
+        'rank_score': alert['priority_score'],
+        'user': alert['user_id'],
+        'computer': alert['computer_id'],
+        'records': records,
+        'attack_assessment': build_attack_assessment(records),
+        'missing_contexts': missing,
+        'record_count': len(records),
+        'possible_contexts': 5,
+        'provenance': 'EXACT_MATCHED_EXPORTED_DERIVED_PROVIDER_RECORDS',
+        'raw_events_independently_verified': False,
+        'new_evidence_simulated': False,
+        'incident_confirmed': False,
+        'gnn_note': 'GNN provider uses a separately saved entity-level fair-GNN score; not the alert-level ranking score.',
+    }
+
+
 @app.get('/api/preview/{alert_id}')
 def read_only_investigation_preview(alert_id: str):
     with connect() as conn:
         alert = conn.execute('SELECT * FROM alert_queue WHERE alert_id=?', (alert_id,)).fetchone()
         if alert is None:
-            raise HTTPException(404, 'Unknown historical D3 alert')
+            raise HTTPException(404, 'Unknown historical alert')
         if conn.execute('SELECT 1 FROM investigations WHERE alert_id=?', (alert_id,)).fetchone():
             raise HTTPException(409, 'This alert already has a saved investigation; open that case')
     evidence, missing = _evidence_for_alert(alert)
@@ -543,7 +669,7 @@ def investigate(payload: InvestigateInput, request: Request):
         conn.execute('BEGIN IMMEDIATE')
         alert = conn.execute('SELECT * FROM alert_queue WHERE alert_id=?', (payload.alert_id,)).fetchone()
         if alert is None:
-            raise HTTPException(404,'Alert ID not in the historical D3 queue')
+            raise HTTPException(404,'Alert not found in historical queue')
         existing=conn.execute('SELECT source_group FROM investigations WHERE alert_id=?', (payload.alert_id,)).fetchone()
         if existing:
             return {'created':False,'already_exists':True,'alert_id':payload.alert_id,
@@ -557,8 +683,8 @@ def investigate(payload: InvestigateInput, request: Request):
         # Source scopes are deliberately kept distinct; counts MUST NOT be summed.
         summary = (
             f"Historical alert {alert['alert_id']} is prioritized {alert['priority']} "
-            f"(D3 rank score {alert['priority_score']:.4f}, not an attack probability). "
-            f"A source-matched graph edge for this user, computer and time bin "
+            f"(Priority ranking score {alert['priority_score']:.4f}, not an attack probability). "
+            f"A source-matched graph edge for this user, computer and hourly window "
             f"records {graph.get('auth_count', 'unavailable')} authentication events "
             f"({graph.get('failed_auth_count','unavailable')} failed). "
             f"Separately, the broader user-and-time-bin UEBA aggregate records "
