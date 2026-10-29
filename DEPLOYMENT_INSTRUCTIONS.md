@@ -1,10 +1,10 @@
 # Deploy the latest SentinelScope version to the EXISTING Render website
 
-This release is a clean packaging of Step 12 plus accurate deployment documentation and a newer Render blueprint flag. Do not modify/retrain the Kaggle notebook to deploy a frontend change.
+This release builds on the already deployed Step 13 version. It updates the evidence and review presentation without modifying the original databases or model results. Do not modify/retrain the Kaggle notebook to deploy a frontend change.
 
 ## 1. Keep a rollback copy
 
-Keep Step 12 locally. In your existing GitHub repo, create a commit or branch capturing the prior live version before replacing files. **Never replace a private repository with a new public one without reviewing the included processed data.**
+Keep your current successful Step 13 deployment or GitHub commit as the rollback reference. In your existing GitHub repo, create a commit or branch capturing the prior live version before replacing files. **Never replace a private repository with a new public one without reviewing the included processed data.**
 
 ## 2. Update the EXISTING GitHub repository
 
@@ -24,11 +24,11 @@ Keep Step 12 locally. In your existing GitHub repo, create a commit or branch ca
 
 ## 4. Verify the ACTUAL live website
 
-After Render reports a successful deploy, open `https://sentinelscope-public-demo.onrender.com/api/health`: confirm `ok: true`, `historical_alerts: 69511`, `public_read_only_demo: true`, and `fresh_qwen_inference: false`.
+After Render reports a successful deploy, open `https://sentinelscope-public-demo.onrender.com/api/health`: confirm `ok: true`, `historical_alerts: 69511`, `public_read_only_demo: true`, and `live_telemetry: false`.
 
-On the main page, check: (1) Overview and Alert Queue load; (2) Critical, High, Medium and Low alerts can each be opened; (3) each detail panel shows source-backed evidence and possible MITRE ATT&CK; (4) no individual alert recommendations; (5) Investigations and Analyst Reviews each display 10 demo-screening cases; (6) red badges show 10; (7) no separate ATT&CK/Methodology/Replay pages or visible stage/time-bin labels.
+On the main page, check: (1) Overview and Alert Queue load; (2) Critical, High, Medium and Low alerts can each be opened; (3) each detail panel shows source-backed evidence and possible MITRE ATT&CK; (4) no individual alert recommendations or outdated archived human-review instructions; (5) Investigations and Analyst Reviews each display 10 demo-screening cases; (6) red badges show 10 in the sidebar and at the top right; (7) no separate ATT&CK/Methodology/Replay pages or visible stage/time-bin labels.
 
-If the live site differs from the local test, check Render's log and deployment commit SHA before taking further action. Avoid claiming any new attack confirmation, live Qwen inference, or validated full-population screening.
+If the live site differs from the local test, check Render's log and deployment commit SHA before taking further action. Avoid claiming any new attack confirmation, real-time incident assessment, or validated full-population screening.
 
 ## Rollback if necessary
 

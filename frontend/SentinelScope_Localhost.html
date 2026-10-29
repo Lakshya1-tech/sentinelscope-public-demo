@@ -128,7 +128,13 @@ tbody tr.alert-clickable:hover td { color:#f1fdff; }
 .screening-panel {background:#132940;border:1px solid #426079;padding:14px;border-radius:12px;margin:16px 0;line-height:1.55;}
 .screening-panel.flagged {border-color:#8b4654;background:#322537;}
 
-/* Step 9: conditional demonstration narrative is NEVER a source-evidence observation. */
+/* Readable detail panels; provenance is available on demand. */
+.evidence-trace,.saved-case {margin-top:12px;border-top:1px solid #2c4761;padding:10px 4px;color:#a9c6e2;}
+.evidence-trace summary,.saved-case summary {cursor:pointer;color:#b4e1f4;font-weight:650;}
+.saved-case > .detail-grid {margin-top:12px;}
+.top-actions {margin-left:auto;justify-content:flex-end;}
+@media(max-width:850px){.snapshot{display:none;}.top-actions .input{max-width:260px;}}
+/* Conditional case interpretations are NEVER source-evidence observations. */
 .illustrative-scenario {border:2px dashed #c2a167;background:#2d271e;border-radius:14px;padding:16px;margin:18px 0;}
 .illustrative-scenario h3 {margin-top:0;color:#ffe0a0}
 .illustrative-scenario .scenario-disclaimer {background:#483823;color:#ffe7ae;padding:10px;border-radius:8px;line-height:1.6;}
@@ -142,7 +148,7 @@ tbody tr.alert-clickable:hover td { color:#f1fdff; }
 <body>
 <div class="shell">
 <aside class="sidebar">
-  <div class="logo"><div class="logo-mark">◇</div><div><strong>SentinelScope</strong><small>AI SOC · Research Prototype</small></div></div>
+  <div class="logo"><div class="logo-mark">◇</div><div><strong>SentinelScope</strong><small>SOC · Research Prototype</small></div></div>
   <div class="nav-label">Workspace</div>
   <nav class="nav-stack" aria-label="Main navigation">
     <button class="nav-btn active" data-nav="overview"><span>▣</span>Overview</button>
@@ -150,27 +156,27 @@ tbody tr.alert-clickable:hover td { color:#f1fdff; }
     <button class="nav-btn" data-nav="investigations"><span>⌕</span>Investigations</button>
     <button class="nav-btn" data-nav="reviews"><span>☑</span>Analyst Reviews <span class="review-indicator" id="nav-review-badge" hidden>0</span></button>
   </nav>
-  <div class="sidebar-note"><strong>● FREE HOSTED · PROTECTED REVIEW DEMO</strong><p>Research data and original SQLite are read-only. Authorized presenters can submit temporary analyst reviews. No live telemetry or incident confirmation.</p></div>
+  <div class="sidebar-note"><strong>● RESEARCH DASHBOARD</strong><p>Historical project data is read-only. Authorized reviewers can submit temporary feedback. No live security monitoring or confirmed incidents.</p></div>
 </aside>
 <main class="main">
-  <div class="topbar"><div class="crumb">SOC WORKSPACE / <b>GRAPH-BASED BEHAVIOUR ANALYTICS</b></div><div class="top-actions"><button id="top-review-indicator" class="review-alert" type="button" data-nav="reviews" hidden><span class="review-indicator" id="top-review-count">0</span> Saved critical cases need screening</button><input id="global-search" class="input" placeholder="Search alert, user or computer..." aria-label="Search alerts"><div class="snapshot">● HOSTED API · HISTORICAL EVIDENCE</div></div></div>
+  <div class="topbar"><div class="crumb">SOC WORKSPACE / <b>GRAPH-BASED BEHAVIOUR ANALYTICS</b></div><div class="top-actions"><input id="global-search" class="input" placeholder="Search alert, user or computer..." aria-label="Search alerts"><div class="snapshot">● HISTORICAL EVIDENCE</div><button id="top-review-indicator" class="review-alert" type="button" data-nav="reviews" hidden><span class="review-indicator" id="top-review-count">0</span> Cases awaiting review</button></div></div>
 
 
   <section id="view-overview" class="section active">
-    <div class="hero"><div class="eyebrow">SOC Overview</div><h1>Intelligence that supports decisions.</h1><p>Context-aware alert ranking, source-linked investigations and possible ATT&CK techniques in one searchable workspace.</p><span class="chip" id="overview-review-chip">Saved investigations · targeted screening queue</span></div>
+    <div class="hero"><div class="eyebrow">SOC Overview</div><h1>Security alerts with supporting evidence.</h1><p>Context-aware alert ranking, source-linked investigations and possible ATT&CK techniques in one searchable workspace.</p><span class="chip" id="overview-review-chip">Saved investigations · targeted screening queue</span></div>
     <div class="pipeline-highlight"><strong>EXAMPLE OF SAVED HISTORICAL INVESTIGATION</strong> <button class="btn" data-alert="D2-127-51-2345">Open Alert 127-51-2345 →</button><span>Historical alert → saved preliminary case · 5 linked records · possible ATT&CK mappings · incident status undetermined</span></div>
-    <div class="kpis"><div class="kpi"><div class="kpi-label">Prioritized alerts</div><div class="kpi-value teal" id="kpi-alerts">—</div><small>Historical ranked queue</small></div><div class="kpi"><div class="kpi-label">Saved preliminary cases</div><div class="kpi-value blue" id="kpi-cases">—</div><small>Not confirmed incidents</small></div><div class="kpi"><div class="kpi-label">Without saved case</div><div class="kpi-value" id="kpi-pending">—</div><small>Evidence can still be inspected</small></div><div class="kpi"><div class="kpi-label">Saved-case ATT&CK flags</div><div class="kpi-value amber" id="kpi-hypotheses">—</div><small>Historical saved hypotheses, not attack confirmations</small></div></div>
-    <div class="two-col"><div class="panel"><h2>Priority distribution</h2><p class="sub">Saved priority classification across the entire queue</p><div id="priority-bars"></div></div><div class="panel"><h2>Saved investigation coverage</h2><p class="sub">This percentage measures archived report coverage, not threat detection or screening completion. The targeted screening queue is a separate provisional review workflow; other alerts remain unadjudicated.</p><div id="readiness"></div><p class="small-note">All 525 evidence links reference processed artifacts. Raw source events have not been independently verified.</p><div id="critical-coverage-note" class="small-note" aria-live="polite"></div><button class="btn" data-nav="investigations">Explore investigations →</button></div></div>
-    <div class="panel"><div class="section-head"><div><h2>Recently ranked investigations</h2><p class="sub">Saved investigations selected for targeted manual screening; other critical alerts remain unadjudicated</p></div><button class="btn" data-nav="investigations">View all cases →</button></div><div class="table-scroll"><table><thead><tr><th>Alert ID</th><th>Priority</th><th>Score</th><th>Evidence</th><th>ATT&CK review</th><th>Status</th></tr></thead><tbody id="overview-rows"></tbody></table></div></div>
+    <div class="kpis"><div class="kpi"><div class="kpi-label">Prioritized alerts</div><div class="kpi-value teal" id="kpi-alerts">—</div><small>Historical ranked queue</small></div><div class="kpi"><div class="kpi-label">Saved preliminary cases</div><div class="kpi-value blue" id="kpi-cases">—</div><small>Not confirmed incidents</small></div><div class="kpi"><div class="kpi-label">Without saved case</div><div class="kpi-value" id="kpi-pending">—</div><small>Evidence can still be inspected</small></div><div class="kpi"><div class="kpi-label">Critical alerts</div><div class="kpi-value amber" id="kpi-hypotheses">—</div><small>Priority category based on saved scores</small></div></div>
+    <div class="two-col"><div class="panel"><h2>Priority distribution</h2><p class="sub">Saved priority classification across the entire queue</p><div id="priority-bars"></div></div><div class="panel"><h2>Saved investigation coverage</h2><p class="sub">Saved cases do not imply confirmed threats. The current review queue uses provisional evidence-gap criteria.</p><div id="readiness"></div><p class="small-note">Saved evidence references point to processed project records, not independently verified original event logs.</p><div id="critical-coverage-note" class="small-note" aria-live="polite"></div><button class="btn" data-nav="investigations">Explore investigations →</button></div></div>
+    <div class="panel"><div class="section-head"><div><h2>Cases awaiting analyst screening</h2><p class="sub">Saved investigations selected for targeted manual screening; other critical alerts remain unadjudicated</p></div><button class="btn" data-nav="investigations">View all cases →</button></div><div class="table-scroll"><table><thead><tr><th>Alert ID</th><th>Priority</th><th>Score</th><th>Evidence</th><th>Review status</th></tr></thead><tbody id="overview-rows"></tbody></table></div></div>
   </section>
   <section id="view-queue" class="section"><div class="section-head"><div><h1>Full prioritized alert queue</h1><p class="sub">69,511 historical prioritized alerts; 109 saved preliminary cases. Source-evidence previews do not modify saved records.</p></div><span class="chip" id="queue-shown"></span></div><div class="toolbar"><select id="queue-priority" class="select"><option value="">All priorities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select><select id="queue-page-size" class="select"><option value="25">25 per page</option><option value="50">50 per page</option><option value="100">100 per page</option></select></div><div class="table-scroll"><table><thead><tr><th>Alert ID</th><th>Priority</th><th>Rank score</th><th>User</th><th>Computer</th><th>Case record</th></tr></thead><tbody id="queue-rows"></tbody></table></div><div class="pager"><button id="queue-prev" class="btn">← Previous</button><span id="queue-page-info"></span><button id="queue-next" class="btn">Next →</button></div></section>
-  <section id="view-investigations" class="section"><div class="section-head"><div><h1>Evidence-linked investigations</h1><p class="sub">Only saved investigations currently flagged for human screening are listed here. This does not establish whether other alerts are benign.</p></div><span class="chip" id="investigations-shown"></span></div><div class="toolbar"><select id="investigation-priority" class="select"><option value="">All priorities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select><label><input type="checkbox" id="hypotheses-only"> ATT&CK hypotheses only</label></div><div class="table-scroll"><table><thead><tr><th>Alert ID</th><th>Priority</th><th>Score</th><th>Evidence</th><th>MITRE review</th><th>Analyst status</th></tr></thead><tbody id="investigation-rows"></tbody></table></div></section>
+  <section id="view-investigations" class="section"><div class="section-head"><div><h1>Evidence-linked investigations</h1><p class="sub">Only selected saved Critical cases requiring analyst screening appear here. Other alerts are not automatically considered safe.</p></div><span class="chip" id="investigations-shown"></span></div><div class="table-scroll"><table><thead><tr><th>Alert ID</th><th>Priority</th><th>Score</th><th>Evidence</th><th>Analyst status</th></tr></thead><tbody id="investigation-rows"></tbody></table></div></section>
 
   <section id="view-reviews" class="section">
     <h1>Analyst Review — Current Screening Queue</h1>
-    <p class="sub">Only saved cases flagged by the provisional evidence-gap rule appear here. This queue is not a complete investigation or clearance of all Critical alerts; other unsaved alerts can meet the same rule. Presenter feedback is temporary.</p>
+    <p class="sub">Only selected saved Critical cases appear here. Other alerts have not been cleared, and the screening rule is provisional. Review feedback is temporary.</p>
     <div class="kpis" id="live-review-stats"></div>
-    <div class="panel"><h2>Cases requiring human screening</h2><p class="small-note">Click a case to see the exact matched evidence, possible ATT&CK techniques and evidence gaps. Screening flags do not confirm an attack.</p><div id="review-queue" class="table-scroll"></div></div><div class="panel"><h2>Feedback associated with screened cases</h2><p class="small-note">Original feedback is preserved in the SQLite archive. Only feedback for currently screened cases is displayed in this queue.</p>
+    <div class="panel"><h2>Cases requiring human screening</h2><p class="small-note">Select a case to see its supporting evidence, possible ATT&CK techniques and the reason it needs review. No attack is confirmed.</p><div id="review-queue" class="table-scroll"></div></div><div class="panel"><h2>Analyst decisions already recorded</h2><p class="small-note">Only review decisions for the currently screened cases appear here. Original project records remain unchanged.</p>
       <div id="live-review-list"></div>
     </div>
   </section>
@@ -216,6 +222,13 @@ const publicText = v => String(v ?? '—')
   .replace(/\btime[\s_-]*bins?\b/gi, 'hourly window');
 const esc = v => rawEsc(publicText(v));
 const attr = v => rawEsc(v);
+const friendlyReviewStatus = v => ({PENDING_REVIEW:"Pending review",NEEDS_MORE_EVIDENCE:"Additional evidence requested",ESCALATED_FOR_REVIEW:"Escalated for analyst review"})[v] || "Review recorded";
+const cleanEvidenceStatus = v => v === "READY_FOR_PRELIMINARY_TRIAGE" ? "Processed evidence available" : v === "DERIVED_CONTEXT_ONLY; RAW_LOGS_NOT_VERIFIED" ? "Processed evidence only; original logs unverified" : "Historical processed evidence";
+const viewNumber = (value, name="") => {
+  if (name==="personal_baseline_available") return Number(value)===1 ? "Yes" : "No";
+  if (typeof value!=="number" || !Number.isFinite(value)) return String(value??"Not available");
+  return Number.isInteger(value) ? fmt(value) : Number(value.toPrecision(5)).toString();
+};
 const score = v => Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '—';
 const pill = (v,extra='')=>`<span class="pill ${esc(extra)}">${esc(v)}</span>`;
 const buttonId = id=>`<button class="linklike" data-alert="${attr(id)}">${esc(id)}</button>`;
@@ -254,7 +267,7 @@ function priorityBasisHtml(r) {
   return `<section class="priority-basis"><h3>Why this alert received its priority</h3>
     <p>The archived context-aware ranking score of <strong>${score(s)}</strong> falls in the documented <strong>${esc(priority)}</strong> band (${esc(threshold)}). The ranking combines behavioural, graph and contextual indicators. It is not an attack probability, an incident verdict or evidence that an adversary acted.</p>
     ${values}
-    <p class="small-note">The original ranking also considered available relationship novelty, temporal sequence and process deviation. This compact dashboard export does not provide every per-alert component value, so their exact individual contributions cannot be reconstructed here. The entity-level fair-GNN context displayed below is a different saved result from the graph anomaly score used for ranking.</p>
+    <p class="small-note">The saved ranking also uses changes in user–computer relationships, consecutive activity periods and process behaviour. Individual contributions for these factors are not included in this website export. The separate graph context values below must not be mistaken for the score used in this ranking.</p>
   </section>`;
 }
 function screeningHtml(id){
@@ -266,16 +279,20 @@ function screeningHtml(id){
     }
     return `<div class="screening-panel"><b>Review screening:</b> Not evaluated by the saved-case workflow. This does not establish that the alert is benign, resolved, or reviewed.</div>`;
   }
-  return `<div class="screening-panel ${info.requires_human_screening?'flagged':''}"><b>${info.requires_human_screening?'Human screening required':'Not selected for targeted human screening'}</b><p>${esc(info.reason.join(' '))}</p><p class="small-note">${esc(info.matched_contexts)} of 5 source contexts matched · Provisional rules, not model-trained thresholds · Incident status: undetermined.</p></div>`;
+  const explanation=info.requires_human_screening
+    ? 'Computer-hour evidence is unavailable and saved behaviour deviates from the user baseline beyond the provisional screening threshold. The available records do not establish an attack.'
+    : info.reason.join(' ');
+  return `<div class="screening-panel ${info.requires_human_screening?'flagged':''}"><b>${info.requires_human_screening?'Human screening required':'Not selected for targeted human screening'}</b><p>${esc(explanation)}</p><p class="small-note">${esc(info.matched_contexts)} of 5 evidence contexts available · Preliminary screening rule · Incident status undetermined.</p></div>`;
 }
 
 function matchesQuery(id,user,computer,term){return !term || [id,user,computer].some(v=>String(v??'').toLowerCase().includes(term));}
 function nav(view){if(view==='reviews')renderReviewsPage();document.querySelectorAll('.section').forEach(e=>e.classList.toggle('active',e.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.toggle('active',e.dataset.nav===view));currentView=view; if(view==='queue') renderQueue(true); if(view==='investigations')renderInvestigations();window.scrollTo(0,0);}
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.nav)));
-function overview(){const s=D.summary; $('kpi-alerts').textContent=fmt(s.total_prioritized_alerts);$('kpi-cases').textContent=fmt(s.preliminary_investigations);$('kpi-pending').textContent=fmt(s.alerts_awaiting_d4);$('kpi-hypotheses').textContent=fmt(s.mitre_review_hypotheses);
+function overview(){const s=D.summary; $('kpi-alerts').textContent=fmt(s.total_prioritized_alerts);$('kpi-cases').textContent=fmt(s.preliminary_investigations);$('kpi-pending').textContent=fmt(s.alerts_awaiting_d4);$('kpi-hypotheses').textContent=fmt(s.priority_distribution.CRITICAL);
 const largest=Math.max(...Object.values(s.priority_distribution));$('priority-bars').innerHTML=['CRITICAL','HIGH','MEDIUM','LOW'].map(p=>`<div class="barline"><b>${p}</b><div class="track"><div class="fill" style="width:${100*s.priority_distribution[p]/largest}%"></div></div><b style="text-align:right">${fmt(s.priority_distribution[p])}</b></div>`).join('');
 const pct=100*s.preliminary_investigations/s.total_prioritized_alerts; $('readiness').innerHTML=`<div style="font-size:36px;font-weight:850;color:var(--teal)">${fmt(s.preliminary_investigations)} <small style="font-size:16px;color:var(--muted)">of ${fmt(s.total_prioritized_alerts)}</small></div><div class="track"><div class="fill" style="width:${pct}%"></div></div><p class="small-note">${pct.toFixed(3)}% have saved preliminary records · ${fmt(s.alerts_awaiting_d4)} without a saved case</p>`;
-$('overview-rows').innerHTML=activeReviewCases().slice(0,6).map(c=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(c.alert_id)}" aria-label="Open ${esc(c.alert_id)}"><td>${buttonId(c.alert_id)}</td><td>${pill(c.priority,c.priority)}</td><td>${score(c.priority_score)}</td><td>${fmt(c.evidence_count)}</td><td>${fmt(c.mitre_hypotheses.length)} hypothesis</td><td>${pill('Human screening required','pending')}</td></tr>`).join('');}
+$('overview-rows').innerHTML=activeReviewCases().slice(0,6).map(c=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(c.alert_id)}" aria-label="Open ${esc(c.alert_id)}"><td>${buttonId(c.alert_id)}</td><td>${pill(c.priority,c.priority)}</td><td>${score(c.priority_score)}</td><td>${fmt(c.evidence_count)} linked records</td><td>${pill('Screening required','pending')}</td></tr>`).join('');}
+
 function renderQueue(reset=false){
   if(reset)page=0;
   const term=queryText(), priority=$('queue-priority').value;
@@ -293,9 +310,12 @@ function renderQueue(reset=false){
     <td>${esc(fromRow(r,'computer'))}</td><td>${fromRow(r,'investigation_stage')==='D4_PRELIMINARY_REVIEW_PENDING'?pill('Saved case','ready'):pill('Not saved','')}</td>
     </tr>`).join('')||'<tr><td colspan="6">No matching alerts</td></tr>';
 }
-function renderInvestigations(){const term=queryText(),priority=$('investigation-priority').value,only=$('hypotheses-only').checked;const list=activeReviewCases().filter(c=>(!priority||c.priority===priority)&&(!only||c.mitre_hypotheses.length)&&matchesQuery(c.alert_id,c.user,c.computer,term));$('investigations-shown').textContent=fmt(list.length)+' cases';$('investigation-rows').innerHTML=list.map(c=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(c.alert_id)}" aria-label="Open ${esc(c.alert_id)}"><td>${buttonId(c.alert_id)}</td><td>${pill(c.priority,c.priority)}</td><td>${score(c.priority_score)}</td><td>${fmt(c.evidence_count)} links</td><td>${pill(c.mitre_hypotheses.length+' hypotheses',c.mitre_hypotheses.length?'pending':'')}</td><td>${pill('Screening required','pending')}</td></tr>`).join('')||'<tr><td colspan="6">No matching cases requiring human screening</td></tr>';}
-function onDemandEvidencePanel(c){if(c.source_group!=='ON_DEMAND_D4')return '';const records=(D.on_demand_evidence||[]).filter(e=>e.alert_id===c.alert_id);if(!records.length)return '';return `<hr class="rule"><h3>Retrieved processed evidence · On-demand workflow</h3><p class="small-note">These are five exact-matched derived source records. Graph user-computer-time and UEBA user-hourly aggregates have different scopes and must not be added together. GNN scores are anomaly indicators, not attack confirmation.</p><div class="evidence-grid">${records.map(e=>`<div class="evidence-record"><strong>${esc(e.provider)}</strong><p class="small-note">${esc(e.evidence_id)}</p><pre>${esc(JSON.stringify(e.observed_values,null,2))}</pre></div>`).join('')}</div>`;}
-
+function renderInvestigations(){
+  const term=queryText();
+  const list=activeReviewCases().filter(c=>matchesQuery(c.alert_id,c.user,c.computer,term));
+  $('investigations-shown').textContent=fmt(list.length)+' cases';
+  $('investigation-rows').innerHTML=list.map(c=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(c.alert_id)}" aria-label="Open ${esc(c.alert_id)}"><td>${buttonId(c.alert_id)}</td><td>${pill(c.priority,c.priority)}</td><td>${score(c.priority_score)}</td><td>${fmt(c.evidence_count)} linked records</td><td>${pill('Screening required','pending')}</td></tr>`).join('')||'<tr><td colspan="5">No matching cases requiring human screening</td></tr>';
+}
 
 // Structured evidence highlights are computed from exactly matched saved GRAPH
 // provider values. No separate simulated numeric values, new datasets, or incident
@@ -304,19 +324,19 @@ function sourceBackedHighlights(records,missing){
   const graph=records.find(r=>r.provider==='GRAPH');
   if(!graph)return '<p class="exact-note">Graph interaction record unavailable; no evidence-based highlights can be generated.</p>';
   const v=graph.observed_values||{};
-  const source=esc(graph.evidence_id);
+  // The exact reference stays available under Evidence sources.
   const n=k=>(typeof v[k]==='number' && Number.isFinite(v[k]) && v[k]>=0) ? Number(v[k]):null;
   const fmtN=k=>n(k)===null?'unavailable':fmt(n(k));
   const statements=[];
   const auth=n('auth_count'), failures=n('failed_auth_count'), successes=n('successful_auth_count');
   if(auth!==null&&failures!==null&&successes!==null){
-    statements.push(`<li><strong>Observed authentication:</strong> ${fmtN('auth_count')} events; ${fmtN('failed_auth_count')} failed and ${fmtN('successful_auth_count')} succeeded in the exact matched user–computer–hour record. These are not separate event sequences. <small>(${source})</small></li>`);
+    statements.push(`<li><strong>Observed authentication:</strong> ${fmtN('auth_count')} events; ${fmtN('failed_auth_count')} failed and ${fmtN('successful_auth_count')} succeeded in the exact matched user–computer–hour record. These are not separate event sequences.</li>`);
   } else if(auth!==null) {
-    statements.push(`<li><strong>Observed authentication:</strong> ${fmtN('auth_count')} events for this interaction. Outcome counts are unavailable. <small>(${source})</small></li>`);
+    statements.push(`<li><strong>Observed authentication:</strong> ${fmtN('auth_count')} events for this interaction. Outcome counts are unavailable.</li>`);
   }
   const dev=n('ueba_deviation_score');
   if(dev!==null){
-    statements.push(`<li><strong>Behavioural indicator:</strong> Saved user-behaviour deviation ${esc(dev.toPrecision(5))}; this is a derived anomaly indicator, not an attack probability or confirmed compromise. <small>(${source})</small></li>`);
+    statements.push(`<li><strong>Behavioural indicator:</strong> Saved user-behaviour deviation ${esc(viewNumber(dev))}; this is a derived anomaly indicator, not an attack probability or confirmed compromise.</li>`);
   }
   const p=n('process_event_count'),dns=n('dns_query_count'),net=n('network_activity');
   if(p!==null || dns!==null || net!==null){
@@ -324,10 +344,10 @@ function sourceBackedHighlights(records,missing){
     if(p!==null)items.push(`${fmt(p)} process events`);
     if(dns!==null)items.push(`${fmt(dns)} DNS queries`);
     if(net!==null)items.push(`${fmt(net)} network-activity count`);
-    statements.push(`<li><strong>Related activity counts:</strong> ${items.join(' · ')}. These are contextual graph-export attributes and may represent computer-hour activity beyond the named user; they are not proof of malware, exfiltration or attacker behaviour. <small>(${source})</small></li>`);
+    statements.push(`<li><strong>Related activity counts:</strong> ${items.join(' · ')}. These are contextual graph-export attributes and may represent computer-hour activity beyond the named user; they are not proof of malware, exfiltration or attacker behaviour.</li>`);
   }
   if(missing.length){
-    statements.push(`<li><strong>Evidence gap:</strong> ${missing.length} of the five possible contexts not available (${esc(missing.join('; '))}). The absence of a processed context record is not proof an event did or did not occur.</li>`);
+    statements.push(`<li><strong>Evidence gap:</strong> ${missing.length} of the five possible contexts not available (${esc(missing.map(x=>EVIDENCE_PROVIDER_NAMES[x]||x).join('; '))}). The absence of a processed context record is not proof an event did or did not occur.</li>`);
   } else {
     statements.push('<li><strong>Coverage:</strong> All five processed evidence contexts are available. This does not amount to independent raw-log verification or incident adjudication.</li>');
   }
@@ -346,9 +366,9 @@ const EVIDENCE_FIELD_LABELS = Object.freeze({
   unique_processes:'Unique processes', network_activity:'Network activity count',
   network_destinations:'Network destinations', network_ports:'Network ports',
   network_packets:'Network packets', network_bytes:'Network bytes',
-  avg_network_duration:'Mean network duration (source units)',
+  
   dns_query_count:'DNS queries', dns_destinations:'DNS destinations',
-  gnn_fair_anomaly_score:'Saved entity-level fair-GNN anomaly score', node_id:'Graph node ID'
+  gnn_fair_anomaly_score:'Saved entity-level graph context score'
 });
 const EVIDENCE_PROVIDER_NAMES = Object.freeze({
   GRAPH:'User–computer interaction (same hour)', UEBA_USER:'User behaviour (whole user/hour)',
@@ -357,24 +377,24 @@ const EVIDENCE_PROVIDER_NAMES = Object.freeze({
 });
 const EVIDENCE_FIELD_ORDER = Object.keys(EVIDENCE_FIELD_LABELS);
 function mitreAssessmentHtml(assessment) {
-  if (!assessment) return `<div class="warning">ATT&CK assessment is unavailable. No technique is assumed.</div>`;
+  if (!assessment) return `<div class="warning">No ATT&CK assessment is available for this alert.</div>`;
   const techniques=Array.isArray(assessment.techniques)?assessment.techniques:[];
+  const statusLabel = status => status==='BEHAVIOURAL_SIGNAL_TO_INVESTIGATE'||status==='EVIDENCE_SIGNAL_TO_INVESTIGATE'
+    ? 'Possible technique — behaviour warrants examination' : status==='NOT_SUPPORTED_BY_AVAILABLE_ATTRIBUTES'
+    ? 'No supporting technique evidence' : 'Conditional scenario — not confirmed';
   const blocks=techniques.map(t=>`<article class="attack-method">
     <strong><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.technique_id)} · ${esc(t.name)}</a></strong>
     <div class="small-note">ATT&CK tactic: ${esc(t.tactic)}</div>
-    <div class="status">${esc((t.status||'').replaceAll('_',' '))} · Not confirmed</div>
-    <p><b>Why this is considered:</b> ${esc(t.basis)}</p>
-    <p class="attack-uncertainty"><b>What the evidence cannot prove:</b> ${esc(t.uncertainty)}</p>
-    <p class="small-note">Derived attributes used: ${esc((t.evidence_fields||[]).join(', ')||'None')} · Exact source: ${esc((t.evidence_refs||[]).join(', ')||'Unavailable')}</p>
+    <div class="status">${esc(statusLabel(t.status))}</div>
+    <p><b>Why it is considered:</b> ${esc(t.basis)}</p>
+    <p class="attack-uncertainty"><b>What the evidence does not establish:</b> ${esc(t.uncertainty)}</p>
   </article>`).join('');
   return `<section class="attack-assessment" aria-label="MITRE ATT&CK technique assessment">
     <h3>Possible MITRE ATT&CK techniques</h3>
-    <p class="attack-clarification"><b>Assessment type:</b> ${esc(assessment.scope||'Matched historical derived record')}. Technique links describe possible threat behaviours, not attacks demonstrated by this dataset. No fabricated evidence or confirmed incidents.</p>
-    ${blocks||'<p>No evidence-supported technique can be proposed.</p>'}
-    <details><summary>Technical limitations and screening rules</summary><ul>${(assessment.limitations||[]).map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>
+    <p class="attack-clarification">Mappings describe possible threat behaviours based on the recorded activity. No attack has been confirmed; a normal login is not evidence of account compromise.</p>
+    ${blocks||'<p>No supported technique can be proposed from the available records.</p>'}
   </section>`;
 }
-
 function illustrativeScenarioHtml(scenario) {
   if(!scenario) return '';
   // Observed quantities use the exact GRAPH record only; narrative is explicitly hypothetical.
@@ -385,17 +405,17 @@ function illustrativeScenarioHtml(scenario) {
     'unique_processes','network_activity','dns_query_count']);
   const facts=(scenario.observed_attributes||[]).filter(f=>supported.has(f.attribute) &&
     f.provenance==='OBSERVED_EXPORTED_AGGREGATE');
-  const factCards=facts.map(f=>`<div class="scenario-fact"><small>${esc(EVIDENCE_FIELD_LABELS[f.attribute]||f.attribute)} · actual archived aggregate</small><strong>${esc(f.value)}</strong></div>`).join('');
+  const factCards=facts.map(f=>`<div class="scenario-fact"><small>${esc(EVIDENCE_FIELD_LABELS[f.attribute]||f.attribute)} · actual archived aggregate</small><strong>${esc(viewNumber(f.value,f.attribute))}</strong></div>`).join('');
   const lis=(xs)=>`<ul>${(xs||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<section class="illustrative-scenario" aria-label="Hypothetical, not observed, security scenario">
     <h3>Illustrative threat scenario — NOT an observed incident</h3>
     <p class="scenario-disclaimer"><strong>Clearly labelled simulation:</strong> Only the attacker interpretation is hypothetical. The numerical values below come from the exact verified export. No new events, fake login timestamps, malware names or training features were created.</p>
     <h4>Actual project-derived evidence used</h4><div class="scenario-grid">${factCards}</div>
-    <p class="small-note">Reference: ${esc(scenario.observed_evidence_ref)} · ${esc(scenario.observed_context_count)} matching source contexts · Saved priority score ${score(scenario.saved_priority_score)}. Graph attributes are source measurements, not the exact final 38 GraphSAGE input columns.</p>
+    <p class="small-note">${esc(scenario.observed_context_count)} matching evidence contexts · Saved priority score ${score(scenario.saved_priority_score)}. Numeric observations come from the project export.</p>
     <h4>Simulated interpretation (conditional)</h4><p>${esc(scenario.scenario_text)}</p>
     <p><strong>Why a Critical ranking is plausible:</strong> ${esc(scenario.supported_reason)}</p>
     <p><b>Possible ATT&CK mapping (not confirmed):</b> <a href="${esc(scenario.possible_technique.url)}" target="_blank" rel="noopener noreferrer">${esc(scenario.possible_technique.id)} · ${esc(scenario.possible_technique.name)}</a></p>
-    <h4>What this dataset cannot establish</h4>${lis(scenario.unknowns)}
+    <h4>What this evidence cannot establish</h4>${lis(scenario.unknowns)}
     <p class="scenario-disclaimer">${esc(scenario.scope_warning)}</p>
   </section>`;
 }
@@ -407,18 +427,18 @@ function sourceEvidenceHtml(data) {
     const value = rec.observed_values || {};
     // Only display attributes explicitly authorized by the exported provider schema.
     const measured = EVIDENCE_FIELD_ORDER.filter(k=>Object.hasOwn(value,k));
-    const measurements=measured.map(k=>`<div class="evidence-value"><small>${esc(EVIDENCE_FIELD_LABELS[k])}</small><strong>${esc(value[k])}</strong></div>`).join('');
+    const measurements=measured.map(k=>`<div class="evidence-value"><small>${esc(EVIDENCE_FIELD_LABELS[k])}</small><strong>${esc(viewNumber(value[k],k))}</strong></div>`).join('');
     return `<div class="evidence-record"><strong>${esc(EVIDENCE_PROVIDER_NAMES[rec.provider]||rec.provider)}</strong>
       <p class="evidence-scope">${esc(rec.source_scope)} · Exported dataset value</p>
       <div class="evidence-values">${measurements}</div>
-      <p class="exact-note">Evidence reference: ${esc(rec.evidence_id)} · Integrity check: exported record checksum verified</p></div>`;
+      <details class="evidence-trace"><summary>Verify evidence source</summary><p class="exact-note">Source reference: ${esc(rec.evidence_id)} · Matched exported record checksum verified</p></details></div>`;
   }).join('');
   return `<div class="exact-evidence"><h3>Observed evidence from the project dataset</h3>
-    <p class="exact-note">${esc(records.length)} of 5 available source contexts. All displayed values come from exact-matched, checksum-checked project exports. No fabricated observations have been added.</p>
+    <p class="exact-note">${esc(records.length)} of 5 processed evidence contexts available. Measurements are taken from matched project exports; illustrative scenarios, where shown, are explicitly hypothetical.</p>
     ${sourceBackedHighlights(records,missing)}
     <div class="evidence-grid">${groups || '<p>No matched exported evidence available.</p>'}</div>
-    ${missing.length?`<p class="exact-note"><b>Unavailable source contexts:</b> ${esc(missing.join(' · '))}</p>`:''}
-    <p class="exact-note"><b>Scope:</b> A graph record describes a specific user–computer pair in one hourly window; the user/hour and computer/hour aggregates span other relationships. Do not add their counts. Fair-GNN scores are entity-level, not event-level. Evidence does not confirm an attack or establish raw-event authenticity.</p></div>
+    ${missing.length?`<p class="exact-note"><b>Unavailable evidence context:</b> ${esc(missing.map(x=>EVIDENCE_PROVIDER_NAMES[x]||x).join(' · '))}</p>`:''}
+    <p class="exact-note"><b>Interpretation:</b> A user–computer interaction and whole-user/whole-computer summaries cover different groups of activity; their counts must not be added together. Saved graph context scores describe entities, not individual events. These derived records cannot confirm an attack. Non-integer values are rounded for readability; originals remain unchanged.</p></div>
     ${illustrativeScenarioHtml(data.illustrative_scenario)}
     ${mitreAssessmentHtml(data.attack_assessment)}`;
 }
@@ -444,76 +464,60 @@ function detail(k,v){return `<div class="detail"><small>${esc(k)}</small><strong
 function reviewForm(c) {
   if (!reviewRequired(c.alert_id))return '';
   if (!PUBLIC_MODE.temporary_demo_reviews_enabled) {
-    return `<hr class="rule"><h3>Human analyst feedback — protected demo disabled</h3><p class="small-note">Original saved feedback remains visible. The server needs a private presenter key configured in Render before new temporary demonstration reviews can be submitted.</p>`;
+    return `<hr class="rule"><h3>Submit analyst review</h3><p class="small-note">The protected review form is not enabled on this deployment. Existing project evidence remains accessible above.</p>`;
   }
-  return `<hr class="rule"><h3>Submit human review · protected temporary demo</h3>
-    <p class="small-note">Real interactive workflow, but <strong>temporary server-memory feedback only</strong>. No SQLite write, new Qwen inference, incident confirmation or persistent storage. The result is publicly visible until the server restarts or the presenter resets it. Never enter confidential details.</p>
+  return `<hr class="rule"><h3>Submit analyst review</h3>
+    <p class="small-note">Authorized reviewers can record a temporary decision for this screening case. Feedback is not a confirmed incident and is cleared when the hosting service restarts. Do not enter confidential information.</p>
     <form class="demo-review-form" data-demo-id="${attr(c.alert_id)}" style="display:grid;gap:12px;max-width:620px">
-      <label>Reviewer alias<br><input class="input" name="reviewer" minlength="2" maxlength="60" required placeholder="PRESENTER_ANALYST" autocomplete="off" style="width:100%"></label>
+      <label>Reviewer alias<br><input class="input" name="reviewer" minlength="2" maxlength="60" required placeholder="Reviewer name or alias" autocomplete="off" style="width:100%"></label>
       <label>Analyst decision<br><select class="select" name="action" required style="width:100%">
         <option value="REQUEST_MORE_EVIDENCE">Request more evidence</option>
         <option value="ESCALATE_FOR_REVIEW">Escalate for review</option>
         <option value="COMMENT_ONLY">Record comment only</option>
       </select></label>
-      <label>Reason / analyst rationale<br><textarea class="input" name="rationale" minlength="12" maxlength="3000" rows="3" required placeholder="Additional authentication log verification is needed before any incident decision." style="width:100%;resize:vertical"></textarea></label>
-      <label>Private presenter key (configured in Render)<br><input class="input" type="password" name="demo_key" required autocomplete="off" placeholder="Enter your secret presenter key" style="width:100%"></label>
-      <div><button class="btn" type="submit">✓ Submit temporary analyst review</button></div>
+      <label>Reason for decision<br><textarea class="input" name="rationale" minlength="12" maxlength="3000" rows="3" required placeholder="Describe which evidence is missing or unclear." style="width:100%;resize:vertical"></textarea></label>
+      <label>Private reviewer key<br><input class="input" type="password" name="demo_key" required autocomplete="off" placeholder="Enter your private key" style="width:100%"></label>
+      <div><button class="btn" type="submit">Submit analyst review</button></div>
       <div class="small-note" data-demo-feedback-response role="status"></div>
     </form>`;
 }
-
-function investigateForm(id){
-  return `<hr class="rule"><h3>Preview historical source-backed evidence</h3>
-    <p class="small-note">Creates a read-only, UNSAVED evidence preview on the FastAPI backend. No fresh Qwen inference, raw-log verification, incident confirmation, or SQLite write.</p>
-    <button class="btn" id="run-investigation" data-create-id="${attr(id)}" type="button">Preview source-backed evidence (not saved)</button>
-    <span id="investigate-result" class="small-note" role="status"></span>`;
-}
-
-function derivedEvidencePanel(c){
-  if(!['LOCAL_DERIVED_PROVIDERS','PUBLIC_READ_ONLY_PREVIEW'].includes(c.source_group))return '';
-  const records=c.derived_evidence||[];
-  return `<hr class="rule"><h3>New investigation · Historical processed evidence</h3>
-    <p class="small-note">Each record is retrieved through an exact source key and its exported JSON hash is checked. This does not independently validate raw logs. Graph user-computer-time and UEBA user-time scopes differ; do not sum their counts. GNN is entity-level, not time-specific.</p>
-    <div class="evidence-grid">${records.map(e=>`<div class="evidence-record"><strong>${esc(e.provider)}</strong>
-      <p class="small-note">${esc(e.evidence_id)} · ${esc(e.source_scope)}</p><p class="small-note">${esc(e.source_file)}</p>
-      <pre>${esc(JSON.stringify(e.observed_values,null,2))}</pre></div>`).join('')}</div>
-    ${c.missing_provider_contexts?.length ? `<p class="small-note">Unavailable sources: ${esc(c.missing_provider_contexts.join(' · '))}</p>` : '<p class="small-note">All five processed contexts were present.</p>'}
-    <p class="small-note">LLM status: NOT_RUN_IN_LOCALHOST. The archived evidence was retrieved without live model execution.</p>`;
-}
-function requestForm(id){
-  return `<hr class="rule"><h3>Read-only source-evidence demo</h3>
-    <p class="small-note">New analyst evidence requests can be saved in the original private localhost application only. This hosted view does not persist requests.</p>`;
-}
-
 function reviewFeedbackPanel(c) {
-  const status = HUMAN_FEEDBACK.task_statuses[c.alert_id] || 'PENDING_REVIEW';
-  const items = HUMAN_FEEDBACK.events.filter(e => e.alert_id === c.alert_id);
-  if (!reviewRequired(c.alert_id)) {
-    if (!items.length) return '';
-    return `<hr class="rule"><h3>Historical analyst feedback (not in current screening queue)</h3>` + items.map(x=>`<p class="small-note">${esc(x.reviewer)} · ${esc(x.action)} · ${esc(x.created_at_utc)} — ${esc(x.rationale)}</p>`).join('') + `<p class="small-note">Archival feedback only. This case is not selected for the current targeted screening queue and its incident status remains undetermined.</p>`;
-  }
-  const card = `<hr class="rule"><h3>Human analyst review — verified snapshot + temporary demo</h3>
-    <div class="detail-grid">${detail('Reviewer status', status)}${detail('Feedback events for this case', items.length)}</div>`;
-  if (!items.length) return card + `<p class="small-note">No human analyst feedback has yet been saved for this case.</p>` + reviewForm(c);
-  return card + items.map(x => `<div class="panel" style="margin:12px 0;background:#182c42">
-    <div class="detail-grid">${detail('Reviewer', x.reviewer)}${detail('Human action', x.action)}${detail('Submitted at (UTC)', x.created_at_utc)}</div>
-    <p class="small-note">${x.temporary_demo ? 'TEMPORARY DEMO REVIEW — resets when server restarts' : 'ORIGINAL SQLITE SNAPSHOT — preserved from localhost'}</p>
-    <h4>Reviewer rationale</h4><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.rationale)}</p>
-    <p class="small-note">Analyst feedback is not an incident confirmation.</p>
-  </div>`).join('') + reviewForm(c);
+  if (!reviewRequired(c.alert_id)) return '';
+  const items=HUMAN_FEEDBACK.events.filter(e=>e.alert_id===c.alert_id);
+  const status=HUMAN_FEEDBACK.task_statuses[c.alert_id]||'PENDING_REVIEW';
+  const summary=`<hr class="rule"><h3>Analyst review status</h3><div class="detail-grid">${detail('Current review status',friendlyReviewStatus(status))}${detail('Recorded decisions',items.length)}</div>`;
+  const decisions=items.map(x=>`<div class="detail" style="margin:10px 0">
+    <small>${esc(x.temporary_demo?'Temporary review':'Earlier reviewer record')} · ${esc(x.created_at_utc)}</small>
+    <strong>${esc(friendlyReviewStatus(HUMAN_FEEDBACK.task_statuses[c.alert_id]||'PENDING_REVIEW'))}</strong>
+    <small>Reviewer: ${esc(x.reviewer)} · Analyst action: ${esc(String(x.action||'').replaceAll('_',' ').toLowerCase())}</small>
+  </div>`).join('');
+  return summary + (decisions||'<p class="small-note">No reviewer decision has been recorded for this case.</p>') + reviewForm(c);
 }
-
 function openAlert(id){
   const c=cases.get(String(id)),r=alertById.get(String(id));if(!r)return;
   const priority=fromRow(r,'priority'),user=fromRow(r,'user'),computer=fromRow(r,'computer');
   $('modal-title').textContent=publicText(id);
-  const caseLabel=c?(c.source_group==='PUBLIC_READ_ONLY_PREVIEW'?'Unsaved evidence preview':'Saved preliminary case'):'No saved case';
+  const caseLabel=c?(c.source_group==='PUBLIC_READ_ONLY_PREVIEW'?'Read-only evidence preview':'Saved preliminary case'):'No saved case';
   let content=`<div class="detail-grid">${detail('Priority',priority)}${detail('Priority score (ranking only)',score(fromRow(r,'priority_score')))}${detail('Case record',caseLabel)}${detail('User',user)}${detail('Computer',computer)}</div>`;
   content+=priorityBasisHtml(r);
   content+=screeningHtml(id);
-  content+=`<div id="auto-evidence" data-evidence-alert="${attr(id)}" class="exact-evidence" role="status">Retrieving matched exported evidence…</div>`;
-if(!c){content+='<div class="warning">This alert has no saved case. Historical processed evidence is available for a read-only preview; raw source logs and live telemetry are unavailable.</div>'+investigateForm(id);}else{content+=`<div class="warning">Derived evidence only · Incident decision UNDETERMINED · No independently verified raw logs; saved research records remain unchanged.</div><hr class="rule"><h3>Saved investigation summary (historical record)</h3><p class="small-note">The saved report predates the current screening queue. Its original content is retained; the current screening status is displayed above.</p><p>${esc(c.trusted_summary)}</p><div class="detail-grid">${detail('Evidence references',c.evidence_count)}${detail('MITRE review hypotheses',c.mitre_hypotheses.length)}${detail('Record origin',c.source_group==='PUBLIC_READ_ONLY_PREVIEW'?'Read-only preview':'Saved research record')}${detail('Evidence completeness',c.sufficiency_assessment||'Original preliminary review')}</div><h3>Evidence provenance references</h3><div class="code-list">${(c.evidence_ids||[]).map(x=>`<code title="Processed-artifact evidence reference">${esc(x)}</code>`).join('')}</div><p class="small-note">These IDs reference processed evidence only; this public demo contains no independently verified raw event logs.</p>${onDemandEvidencePanel(c)}${derivedEvidencePanel(c)}${reviewFeedbackPanel(c)}<hr class="rule"><h3>MITRE ATT&CK screening</h3>${(c.mitre_assessments||[]).map(m=>`<p><b>${esc(m.technique_id)} · ${esc(m.name)}</b> — ${esc(m.status)} ${c.mitre_hypotheses.includes(m.technique_id)?pill('Review hypothesis','pending'):pill('Not confirmed')}</p>`).join('')}<p class="small-note">Unreviewed Qwen-generated prose has been excluded from the trusted display.</p>`;}
-$('modal-body').innerHTML=content;$('case-modal').hidden=false;$('modal-close').focus();loadExactEvidence(String(id));}
+  content+=`<div id="auto-evidence" data-evidence-alert="${attr(id)}" class="exact-evidence" role="status">Loading matched evidence…</div>`;
+  if(c){
+    const ids=c.evidence_ids||[];
+    content+=`<details class="saved-case"><summary>Saved investigation record details</summary>
+      <p class="small-note">An earlier preliminary report exists. Its full archived text is preserved in the research records but is not used to override the current review decision or the current evidence assessment.</p>
+      <div class="detail-grid">${detail('Evidence references',c.evidence_count)}${detail('Evidence availability',cleanEvidenceStatus(c.sufficiency_assessment))}${detail('Record type','Historical preliminary investigation')}</div>
+      <details class="evidence-trace"><summary>Show saved evidence references</summary><div class="code-list">${ids.map(x=>`<code>${esc(x)}</code>`).join('')}</div></details>
+    </details>`;
+    content+=reviewFeedbackPanel(c);
+  } else {
+    content+=`<p class="small-note">No saved preliminary investigation exists for this alert. The matched historical evidence above is available without creating or saving a new case.</p>`;
+  }
+  $('modal-body').innerHTML=content;
+  $('case-modal').hidden=false;
+  $('modal-close').focus();
+  loadExactEvidence(String(id));
+}
 async function refreshCaseArchive(){
   D=await api('/api/data');
   cases = new Map(D.investigations.map(c=>[String(c.alert_id),c]));
@@ -523,22 +527,7 @@ async function refreshCaseArchive(){
   REVIEW_SCREENING=await api('/api/screening');
   updateReviewIndicators();overview();renderQueue(false);renderInvestigations();renderReviewsPage();
 }
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-create-id]');
-  if(!b)return;
-  const id=b.dataset.createId;
-  b.disabled=true;
-  const notice=$('investigate-result');
-  if(notice)notice.textContent='Fetching source evidence for a read-only preview...';
-  try {
-    const result=await api('/api/preview/'+encodeURIComponent(id));
-    cases.set(id,result.case);
-    openAlert(id);
-  } catch(err) {
-    b.disabled=false;
-    if($('investigate-result'))$('investigate-result').textContent='Investigation unavailable: '+err.message;
-  }
-});
+
 document.addEventListener('submit', async e => {
   if (!e.target.matches('.demo-review-form')) return;
   e.preventDefault();
@@ -555,7 +544,7 @@ document.addEventListener('submit', async e => {
     overview();renderReviewsPage();
     openAlert(id);
     const updated=$('modal-body').querySelector('[data-demo-feedback-response]');
-    if(updated)updated.textContent='✓ Temporary review accepted: '+result.review_status+'. Your original SQLite research data is unchanged. You can inspect it in Analyst Reviews.';
+    if(updated)updated.textContent='✓ Temporary review accepted: '+result.review_status+'. Original research records remain unchanged. You can view the review status in Analyst Reviews.';
   } catch(err) {
     form.elements.demo_key.value='';
     status.textContent='Review not submitted: '+err.message;
@@ -583,7 +572,7 @@ $('case-modal').addEventListener('click',e=>{if(e.target===$('case-modal'))$('ca
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('case-modal').hidden=true;});
 let debounce; $('global-search').addEventListener('input',()=>{clearTimeout(debounce);debounce=setTimeout(()=>{if(currentView==='queue')renderQueue(true);if(currentView==='investigations')renderInvestigations();},180);});
 ['queue-priority','queue-page-size'].forEach(id=>$(id).addEventListener('change',()=>renderQueue(true)));
-['investigation-priority','hypotheses-only'].forEach(id=>$(id).addEventListener('change',renderInvestigations));
+
 $('queue-prev').addEventListener('click',()=>{page=Math.max(0,page-1);renderQueue();});
 $('queue-next').addEventListener('click',()=>{page++;renderQueue();});
 
@@ -595,14 +584,14 @@ function renderReviewsPage(){
  const pending=states.filter(x=>x==='PENDING_REVIEW').length;
  const gaps=states.filter(x=>x==='NEEDS_MORE_EVIDENCE').length;
  const escalated=states.filter(x=>x==='ESCALATED_FOR_REVIEW').length;
- $('live-review-stats').innerHTML=[['Screening required',flagged.length],['Pending review',pending],['Needs additional evidence',gaps],['Feedback events for these cases',rows.length]].map(([title,val])=>`<div class="kpi"><div class="kpi-label">${esc(title)}</div><div class="kpi-value teal">${fmt(val)}</div></div>`).join('');
+ $('live-review-stats').innerHTML=[['Screening required',flagged.length],['Pending review',pending],['Reviewers requested more evidence',gaps],['Feedback events for these cases',rows.length]].map(([title,val])=>`<div class="kpi"><div class="kpi-label">${esc(title)}</div><div class="kpi-value teal">${fmt(val)}</div></div>`).join('');
  $('review-queue').innerHTML=`<table><thead><tr><th>Alert</th><th>Priority</th><th>Evidence contexts</th><th>Reason for review</th><th>Status</th></tr></thead><tbody>`+
-  REVIEW_SCREENING.screening_queue.filter(x=>flaggedIds.has(x.alert_id)).map(x=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(x.alert_id)}" aria-label="Open ${esc(x.alert_id)}"><td>${buttonId(x.alert_id)}</td><td>${pill(x.priority,x.priority)}</td><td>${esc(x.matched_contexts)} / 5</td><td style="white-space:normal;min-width:280px">${esc(x.reason.join(' '))}</td><td>${pill((HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW').replaceAll('_',' '),'pending')}</td></tr>`).join('')+
+  REVIEW_SCREENING.screening_queue.filter(x=>flaggedIds.has(x.alert_id)).map(x=>`<tr class="alert-clickable" tabindex="0" data-alert="${attr(x.alert_id)}" aria-label="Open ${esc(x.alert_id)}"><td>${buttonId(x.alert_id)}</td><td>${pill(x.priority,x.priority)}</td><td>${esc(x.matched_contexts)} / 5</td><td style="white-space:normal;min-width:280px">${esc('Computer-hour context unavailable; behavioural deviation exceeds the provisional screening threshold. Not a confirmed attack.')}</td><td>${pill(friendlyReviewStatus(HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW'),'pending')}</td></tr>`).join('')+
   `</tbody></table>`;
- $('live-review-list').innerHTML=`<p class="small-note">Escalated: ${fmt(escalated)} · Screening rules are provisional, not validated incident classifications. All ${fmt(REVIEW_SCREENING.evaluated_saved_cases)} saved cases remain in the archive.</p>`+
+ $('live-review-list').innerHTML=`<p class="small-note">Escalated: ${fmt(escalated)} · Screening rules are provisional, not validated incident classifications. All ${fmt(REVIEW_SCREENING.evaluated_saved_cases)} saved cases remain available in the project records.</p>`+
  rows.slice().reverse().map(x=>`<div class="detail" style="margin:14px 0">
-   <strong>${buttonId(x.alert_id)}</strong> · ${pill(x.action,'pending')}
-   <p class="small-note">${x.temporary_demo?'TEMPORARY DEMO — resets after restart':'ORIGINAL SQLITE SNAPSHOT'} · Reviewer: ${esc(x.reviewer)} · ${esc(x.created_at_utc)} · Current status: ${esc(HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW')}</p>
+   <strong>${buttonId(x.alert_id)}</strong> · ${pill(String(x.action||'').replaceAll('_',' ').toLowerCase(),'pending')}
+   <p class="small-note">${x.temporary_demo?'Temporary review — cleared on restart':'Original saved review'} · Reviewer: ${esc(x.reviewer)} · ${esc(x.created_at_utc)} · Current status: ${esc(friendlyReviewStatus(HUMAN_FEEDBACK.task_statuses[x.alert_id]||'PENDING_REVIEW'))}</p>
    <p style="overflow-wrap:anywhere;white-space:pre-wrap">${esc(x.rationale)}</p></div>`).join('') || '<p>No feedback yet for the currently screened cases.</p>';
 }
 
@@ -611,8 +600,8 @@ function renderReviewsPage(){
 if (PUBLIC_MODE.temporary_demo_reviews_enabled && !$('reset-demo-review-form')) {
   $('live-review-list').insertAdjacentHTML('beforebegin',
     `<form id="reset-demo-review-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:15px 0">
-      <label>Presenter key to reset temporary demo reviews: <input type="password" class="input" name="demo_key" required autocomplete="off" placeholder="Private key"></label>
-      <button class="btn" type="submit">Reset temporary demo reviews</button>
+      <label>Private key to clear temporary reviews: <input type="password" class="input" name="demo_key" required autocomplete="off" placeholder="Private key"></label>
+      <button class="btn" type="submit">Clear temporary reviews</button>
       <span class="small-note" id="demo-reset-status" role="status"></span>
     </form>`);
   $('reset-demo-review-form').addEventListener('submit',async e=>{
@@ -623,7 +612,7 @@ if (PUBLIC_MODE.temporary_demo_reviews_enabled && !$('reset-demo-review-form')) 
       const result=await api('/api/reviews/demo/reset',{method:'POST',headers:{'X-SentinelScope-Demo-Key':secret}});
       form.elements.demo_key.value='';
       HUMAN_FEEDBACK=await api('/api/reviews/state');overview();renderReviewsPage();
-      $('demo-reset-status').textContent='Reset '+result.temporary_demo_reviews_removed+' temporary demo events. Original data preserved.';
+      $('demo-reset-status').textContent='Reset '+result.temporary_demo_reviews_removed+' temporary demo events. Original project data preserved.';
     } catch(err) {form.elements.demo_key.value='';$('demo-reset-status').textContent='Reset failed: '+err.message;}
     button.disabled=false;
   });
@@ -635,7 +624,7 @@ renderQueue(true);
 renderInvestigations();
 renderReviewsPage();
 
-})().catch(err => { console.error(err); const m=document.createElement("div");m.style="background:#4d1722;color:white;padding:24px;font:16px sans-serif";m.textContent="SentinelScope could not connect to the localhost FastAPI backend: "+err.message;document.body.prepend(m);});
+})().catch(err => { console.error(err); const m=document.createElement("div");m.style="background:#4d1722;color:white;padding:24px;font:16px sans-serif";m.textContent="SentinelScope could not load its evidence service: "+err.message;document.body.prepend(m);});
 </script>
 </body>
 </html>

@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parent
 client=TestClient(app)
 assert TOTAL==69511
 assert (root/'render.yaml').is_file()
-assert 'autoDeployTrigger: off' in (root/'render.yaml').read_text()
+assert "autoDeployTrigger: 'off'" in (root/'render.yaml').read_text()
 health=client.get('/api/health').json()
 assert health['ok'] and health['historical_alerts']==69511
 assert health['public_read_only_demo'] and health['fresh_qwen_inference'] is False
